@@ -905,3 +905,11 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
   - Mensual: último informe semanal de la Secretaría de Agricultura (tablas «AVANCE DE LA COSECHA DE …», total país, % cosechado) y último informe mensual («Producción estimada (ton)» de la campaña en curso). Lector de PDF propio (`pdfPlain`) y parser tolerante a texto pegado.
   - `src/api/grains-history.mjs` (nuevo): histórico embebido (producción anual y % cosechado de fin de mes desde feb-2023), así la serie funciona aunque el sitio del ministerio no responda. El snapshot fusiona los meses nuevos.
 - Cliente: la cosecha del mes = producción de la campaña × avance de cosecha, por diferencia con el mes anterior (`grainsMonthlyHarvest`); si un cultivo deja de figurar con ≥60 % cosechado, el resto va a ese mes. El mes en curso se marca «parcial».
+
+## v256 — Granos: toneladas, USD y USD TCR bilateral
+- Selector de unidad en la serie «Granos»: **Toneladas** · **USD** · **USD TCR bilateral** (USD constantes del último mes con CPI-U).
+- Precio FOB oficial de la Secretaría de Agricultura (API `precios_fob.php`); histórico mensual 1993–2026 en `grains-history.mjs` (`GRAINS_BASE_PRICES`) y precio del día para el mes en curso en el job `grains`.
+
+## v257 — Mails con la estética del sitio
+- `layout()` (account.mjs), usado por todos los mails: barra azul marino con el logo, línea azul, fuente Inter (con respaldo del sistema), tarjeta blanca con borde suave, títulos en azul marino, botón azul y pie con el ícono. Logos PNG nuevos en `public/mail/` (los clientes de correo no muestran SVG). Tablas `row`/`table` y rótulos de sección del resumen con el mismo estilo.
+- Aviso de dato nuevo (`releaseMail`): asunto «Nuevo Macrodato publicado: <indicador (fuente)>» (varios: «A, B y C»); el cuerpo repite el indicador como título, con texto de vista previa.

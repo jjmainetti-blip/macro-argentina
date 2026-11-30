@@ -77,21 +77,36 @@ export async function sendMail(env, { to, subject, html, text, unsubscribe, kind
   try { await countMail(env, /^\[Prueba\]/.test(subject) ? 'prueba' : kind); } catch { } // v210: estadísticas
   return true;
 }
-export function layout(env, { title, intro = '', body = '', button = null, footer = '' }) {
+// v257 · Plantilla única de todos los mails, con la estética del sitio: barra azul marino con el logo, fuente Inter,
+// tarjeta blanca con borde suave sobre fondo #f6f9fc, títulos en azul marino y botón azul. Los logos son PNG servidos
+// desde el sitio (/mail/…): los clientes de correo no muestran SVG. Si la fuente Inter no carga (Gmail), cae en la del sistema.
+const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+export function layout(env, { title, intro = '', body = '', button = null, footer = '', eyebrow = '', preheader = '' }) {
   const s = site(env);
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title></head>
-<body style="margin:0;background:#f6f9fc;font-family:Inter,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#12233a">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f9fc;padding:24px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid #dce6f1;border-radius:16px;overflow:hidden">
-<tr><td style="background:#071b35;padding:18px 24px;color:#fff;font-weight:800;letter-spacing:.06em;font-size:14px">MACRODATOS <span style="font-weight:400;opacity:.7;font-size:11px;letter-spacing:.2em">ECONOMÍA ARGENTINA</span></td></tr>
-<tr><td style="padding:26px 24px 8px"><h1 style="font-size:20px;line-height:1.3;margin:0 0 10px">${esc(title)}</h1>${intro ? `<p style="margin:0 0 14px;color:#40556e;font-size:14px;line-height:1.5">${intro}</p>` : ''}${body}
-${button ? `<p style="margin:22px 0 6px"><a href="${esc(button.href)}" style="display:inline-block;background:#0b5bd3;color:#fff;text-decoration:none;font-weight:800;font-size:14px;padding:12px 20px;border-radius:10px">${esc(button.label)}</a></p>` : ''}</td></tr>
-<tr><td style="padding:18px 24px 22px;color:#63758b;font-size:11px;line-height:1.5;border-top:1px solid #edf2f7">${footer}${footer ? '<br>' : ''}<a href="${s}/#cuenta" style="color:#0b5bd3">macrodatos.ar</a> · Información para análisis; no constituye asesoramiento financiero ni legal.</td></tr>
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<title>${esc(title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>body,table,td,a,p,h1,h2{font-family:${FONT}} a{color:#0b5bd3} @media (max-width:600px){.md-pad{padding-left:18px!important;padding-right:18px!important}.md-h1{font-size:21px!important}}</style></head>
+<body style="margin:0;padding:0;background:#f6f9fc;font-family:${FONT};color:#12233a;-webkit-font-smoothing:antialiased">
+${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(preheader)}</div>` : ''}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f9fc;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #dce6f1;border-radius:18px;overflow:hidden;border-collapse:separate">
+<tr><td class="md-pad" style="background:#071b35;padding:18px 28px" bgcolor="#071b35"><a href="${s}/" style="text-decoration:none"><img src="${s}/mail/logo-header.png" width="210" height="43" alt="MACRODATOS · Economía argentina" style="display:block;border:0;outline:none;width:210px;height:auto;color:#ffffff;font-weight:800;font-size:16px;letter-spacing:.06em"></a></td></tr>
+<tr><td style="height:3px;line-height:3px;font-size:0;background:#0b5bd3" bgcolor="#0b5bd3">&nbsp;</td></tr>
+<tr><td class="md-pad" style="padding:30px 28px 10px">
+${eyebrow ? `<p style="margin:0 0 8px;color:#0b5bd3;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase">${esc(eyebrow)}</p>` : ''}
+<h1 class="md-h1" style="font-size:24px;line-height:1.2;letter-spacing:-.02em;font-weight:800;color:#071b35;margin:0 0 12px">${esc(title)}</h1>
+${intro ? `<p style="margin:0 0 16px;color:#40556e;font-size:15px;line-height:1.55">${intro}</p>` : ''}${body}
+${button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 8px"><tr><td style="border-radius:10px;background:#0b5bd3" bgcolor="#0b5bd3"><a href="${esc(button.href)}" style="display:inline-block;padding:13px 22px;color:#ffffff;text-decoration:none;font-weight:800;font-size:14px;border-radius:10px">${esc(button.label)}&nbsp;→</a></td></tr></table>` : ''}</td></tr>
+<tr><td class="md-pad" style="padding:20px 28px 24px;background:#f6f9fc;border-top:1px solid #dce6f1" bgcolor="#f6f9fc">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px;vertical-align:middle"><img src="${s}/mail/logo-icon.png" width="28" height="28" alt="" style="display:block;border:0;border-radius:7px"></td>
+<td style="vertical-align:middle;font-size:12px;line-height:1.35"><a href="${s}/" style="color:#071b35;text-decoration:none;font-weight:800;letter-spacing:.06em">MACRODATOS</a><br><span style="color:#63758b;font-size:10px;letter-spacing:.2em">ECONOMÍA ARGENTINA</span></td></tr></table>
+<p style="margin:14px 0 0;color:#63758b;font-size:11px;line-height:1.55">${footer}${footer ? '<br>' : ''}<a href="${s}/#cuenta" style="color:#0b5bd3;text-decoration:none">Mi cuenta</a> · <a href="${s}/" style="color:#0b5bd3;text-decoration:none">macrodatos.ar</a> · Información para análisis; no constituye asesoramiento financiero ni legal.</p></td></tr>
 </table></td></tr></table></body></html>`;
   return html;
 }
-export const row = (k, v, strong = false) => `<tr><td style="padding:7px 0;color:#63758b;font-size:13px;border-bottom:1px solid #edf2f7">${esc(k)}</td><td align="right" style="padding:7px 0;font-size:${strong ? 17 : 13}px;font-weight:${strong ? 800 : 600};border-bottom:1px solid #edf2f7">${v}</td></tr>`;
-export const table = rows => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 4px">${rows.join('')}</table>`;
+export const row = (k, v, strong = false) => `<tr><td style="padding:9px 0;color:#63758b;font-size:13px;line-height:1.35;border-bottom:1px solid #edf2f7">${esc(k)}</td><td align="right" style="padding:9px 0 9px 12px;color:#071b35;font-size:${strong ? 18 : 14}px;font-weight:${strong ? 800 : 700};white-space:nowrap;border-bottom:1px solid #edf2f7">${v}</td></tr>`;
+export const table = rows => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;border-top:1px solid #edf2f7">${rows.join('')}</table>`;
 
 // ── Sesión ────────────────────────────────────────────────────────────────────────────────────────────────────
 async function currentUser(request, env) {

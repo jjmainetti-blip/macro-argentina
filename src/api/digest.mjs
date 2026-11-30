@@ -126,7 +126,7 @@ export async function recordCloses(env, today = todayAR()) {
 }
 
 // ── Armado del resumen ───────────────────────────────────────────────────────────────────────────────────────
-const h2 = t => `<h2 style="font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#0b5bd3;margin:22px 0 4px">${esc(t)}</h2>`;
+const h2 = t => `<h2 style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:#0b5bd3;margin:26px 0 6px">${esc(t)}</h2>`; // v257: mismo estilo que los rótulos del sitio
 const small = t => `<p style="font-size:11px;color:#63758b;margin:4px 0 0">${t}</p>`;
 export function buildDigest(env, kind, prefs, data, today, extra = {}) {
   const items = new Set(prefs.digest.items), weekly = kind === 'weekly';
@@ -331,14 +331,17 @@ export async function checkReleases(env, now = new Date()) {
   return log;
 }
 export function releaseMail(env, items, token) {
+  // v257 · Asunto: «Nuevo Macrodato publicado: <indicador (fuente)>» (si salen varios juntos, se listan todos).
   const one = items.length === 1, first = items[0];
-  const subject = one ? `Nuevo dato: ${first.title.split(' · ')[0]} — ${first.value}` : `Nuevos datos: ${items.map(r => r.title.split(' · ')[0]).join(', ')}`;
-  const rows = items.map(r => row(r.title, `<b>${esc(r.value)}</b>`));
-  const footer = `Aviso configurado en tu cuenta. <a href="${site(env)}/#cuenta" style="color:#0b5bd3">Elegir indicadores</a> · <a href="${site(env)}/#baja=${token}" style="color:#0b5bd3">Dejar de recibir</a>`;
+  const desc = r => { const [name, agency] = String(r.title).split(' · '); return agency ? `${name} (${agency})` : name; };
+  const list = items.map(desc), joined = list.length > 1 ? `${list.slice(0, -1).join(', ')} y ${list.at(-1)}` : list[0];
+  const subject = `Nuevo Macrodato publicado: ${joined}`;
+  const rows = items.map(r => row(desc(r), esc(r.value)));
+  const footer = `Recibís este aviso porque lo activaste en tu cuenta. <a href="${site(env)}/#cuenta" style="color:#0b5bd3;text-decoration:none">Elegir indicadores</a> · <a href="${site(env)}/#baja=${token}" style="color:#0b5bd3;text-decoration:none">Dejar de recibir</a>`;
   return {
     subject,
-    html: layout(env, { title: one ? 'Se publicó un dato nuevo' : 'Se publicaron datos nuevos', intro: 'Ya está en Macrodatos:', body: table(rows), button: { href: `${site(env)}/#tablero`, label: 'Ver en Macrodatos' }, footer }),
-    text: `${items.map(r => `${r.title}: ${r.value}`).join('\n')}\n\nVer: ${site(env)}/#tablero\nElegir indicadores: ${site(env)}/#cuenta\nDejar de recibir: ${site(env)}/#baja=${token}`,
+    html: layout(env, { eyebrow: one ? 'Nuevo Macrodato publicado' : 'Nuevos Macrodatos publicados', title: one ? desc(first) : joined, preheader: items.map(r => `${desc(r)}: ${r.value}`).join(' · '), intro: one ? 'Se publicó un dato nuevo y ya está actualizado en Macrodatos.' : 'Se publicaron datos nuevos y ya están actualizados en Macrodatos.', body: table(rows), button: { href: `${site(env)}/#tablero`, label: 'Ver en Macrodatos' }, footer }),
+    text: `${subject}\n\n${items.map(r => `${desc(r)}: ${r.value}`).join('\n')}\n\nVer: ${site(env)}/#tablero\nElegir indicadores: ${site(env)}/#cuenta\nDejar de recibir: ${site(env)}/#baja=${token}`,
   };
 }
 
