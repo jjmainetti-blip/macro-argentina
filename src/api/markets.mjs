@@ -85,6 +85,8 @@ async function liveDollar(casa){
   try{const hist=await fetchJsonCached(`https://api.argentinadatos.com/v1/cotizaciones/dolares/${casa==='bolsa'?'bolsa':casa}`);previous=priorClose(hist,date,['venta','value','valor'])}catch{}
   return {...withChange({date,value,buy:Number.isFinite(buy)?buy:null,sell:value,updatedAt:live?.fechaActualizacion||null},previous),live:true,source:'DolarApi'};
 }
+// v258 · Dólar CCL (contado con liquidación): DolarApi en vivo → ArgentinaDatos (último cierre).
+async function ccl(){try{return await liveDollar('contadoconliqui')}catch{}try{const h=await fetchJson('https://api.argentinadatos.com/v1/cotizaciones/dolares/contadoconliqui');const a=rows(h,['venta']);const z=a.at(-1),p=a.at(-2);return z?{...withChange(z,p?.value),live:false,source:'ArgentinaDatos'}:null}catch{}return null}
 async function mep(){try{return await liveDollar('bolsa')}catch{}try{const h=await fetchJson('https://api.argentinadatos.com/v1/cotizaciones/dolares/bolsa');const a=rows(h,['venta']);const z=a.at(-1),p=a.at(-2);return z?{...withChange(z,p?.value),live:false}:null}catch{}return null}
 // v143 · Compras/ventas de divisas del BCRA (variable 78 de la API de Estadísticas: "Variación de reservas
 // internacionales por compra de divisas", millones de USD, dato diario con 1–3 días hábiles de rezago) y reservas (var. 1).
@@ -302,14 +304,14 @@ export default async(request=null,ctx=null,env=null,opts={})=>{
   }
   let prev=null,prevAt=0;
   try{const r=await env?.MACRO_STORE?.getWithMetadata?.(KV_KEY);if(r?.value){prev=JSON.parse(r.value);prevAt=r.metadata?.savedAt||0;if(!opts.force&&Date.now()-prevAt<60000){MEMO={at:prevAt,body:r.value};return json(r.value,'kv');}}}catch{}
-  const [a,b,c,d,e]=await Promise.allSettled([merval(),mep(),risk(),bna(),bcraFx(prev?.latest?.bcra,env)]);
+  const [a,b,c,d,e,f]=await Promise.allSettled([merval(),mep(),risk(),bna(),bcraFx(prev?.latest?.bcra,env),ccl()]);
   const val=x=>x.status==='fulfilled'?x.value:null,P=prev?.latest||{};
-  const C=closeDay;const latest={merval:newer(C(val(a)),C(P.merval)),dollar:newer(C(val(b)),C(P.dollar)),risk:newer(C(val(c)),C(P.risk)),bna:newer(C(val(d)),C(P.bna)),bcra:newer(val(e),P.bcra)};
+  const C=closeDay;const latest={merval:newer(C(val(a)),C(P.merval)),dollar:newer(C(val(b)),C(P.dollar)),risk:newer(C(val(c)),C(P.risk)),bna:newer(C(val(d)),C(P.bna)),bcra:newer(val(e),P.bcra),ccl:newer(C(val(f)),C(P.ccl))};
   // v204 · Serie intradiaria del día (Merval, MEP, riesgo país, BNA): cada actualización agrega un punto si el dato
   // es de hoy. Viaja en el mismo registro de KV (sin escrituras extra). Resolución: ~1 min con visitas, 5 min por cron.
   const today=isoDateAR(),nowIso=new Date().toISOString();
   const intraday=prev?.intraday?.date===today?{...prev.intraday}:{date:today};
-  for(const k of ['merval','dollar','risk','bna']){
+  for(const k of ['merval','dollar','ccl','risk','bna']){
     const x=latest[k];if(!x||String(x.date||'').slice(0,10)!==today||!Number.isFinite(Number(x.value)))continue;
     const S=intraday[k]&&Array.isArray(intraday[k].points)?{...intraday[k],points:[...intraday[k].points]}:{points:[]};
     if(Number.isFinite(Number(x.previous)))S.previous=Number(x.previous);

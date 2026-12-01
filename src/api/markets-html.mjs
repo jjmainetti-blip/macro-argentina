@@ -44,6 +44,7 @@ export function marketsView(L) {
   };
   if (L.merval?.value) put('heroMerval', L.merval, `${fmt0.format(L.merval.value)} pts`, false);
   if (L.dollar?.value) put('heroDollar', L.dollar, `$ ${fmt.format(L.dollar.value)}`, true);
+  if (L.ccl?.value) put('heroCcl', L.ccl, `$ ${fmt.format(L.ccl.value)}`, true); // v258
   if (L.risk?.value) put('heroRisk', L.risk, `${fmt.format(L.risk.value)} pb`, true);
   if (L.bna?.sell) put('heroBna', L.bna, `$ ${fmt.format(L.bna.sell)} venta`, true, `${stamp(L.bna)} · compra $ ${fmt.format(L.bna.buy)}`);
   if (L.bcra && Number.isFinite(Number(L.bcra.value))) { const b = bcraView(L.bcra); v.heroBcra = { text: b.value }; v.heroBcraChange = { text: b.change, cls: b.cls }; v.heroBcraDate = { text: b.date }; }

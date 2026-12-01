@@ -913,3 +913,8 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 ## v257 — Mails con la estética del sitio
 - `layout()` (account.mjs), usado por todos los mails: barra azul marino con el logo, línea azul, fuente Inter (con respaldo del sistema), tarjeta blanca con borde suave, títulos en azul marino, botón azul y pie con el ícono. Logos PNG nuevos en `public/mail/` (los clientes de correo no muestran SVG). Tablas `row`/`table` y rótulos de sección del resumen con el mismo estilo.
 - Aviso de dato nuevo (`releaseMail`): asunto «Nuevo Macrodato publicado: <indicador (fuente)>» (varios: «A, B y C»); el cuerpo repite el indicador como título, con texto de vista previa.
+
+## v258 — Mercados ahora: dólar CCL, seis indicadores en una línea
+- Worker (`markets.mjs`): `ccl()` — DolarApi `contadoconliqui` en vivo (variación contra el cierre anterior de ArgentinaDatos) y, si falla, último cierre de ArgentinaDatos. Se guarda en `latest.ccl` y en la serie intradiaria (`intraday.ccl`); `markets-html.mjs` lo escribe en la portada.
+- Portada: tarjeta «Dólar CCL» entre MEP y riesgo país; al tocarla abre la evolución del día como las demás.
+- CSS: seis columnas desde 721 px (una sola línea); entre 721 y 1100 px la variación pasa debajo del valor y se achican letra y márgenes. En celular sigue la tira con desplazamiento horizontal.

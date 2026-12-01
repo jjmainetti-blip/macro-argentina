@@ -875,6 +875,7 @@ function paintMarkets(L){
     return `Cierre ${dd}/${mm}/${yy}${x.source?` · ${x.source}`:''}`;};
   if(L.merval){document.getElementById('heroMerval').textContent=`${new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}).format(L.merval.value)} pts`;marketChange('heroMervalChange',L.merval,false);document.getElementById('heroMervalDate').textContent=stamp(L.merval);}
   if(L.dollar){document.getElementById('heroDollar').textContent=`$ ${fmt.format(L.dollar.value)}`;marketChange('heroDollarChange',L.dollar,true);document.getElementById('heroDollarDate').textContent=stamp(L.dollar);}
+  if(L.ccl&&document.getElementById('heroCcl')){document.getElementById('heroCcl').textContent=`$ ${fmt.format(L.ccl.value)}`;marketChange('heroCclChange',L.ccl,true);document.getElementById('heroCclDate').textContent=stamp(L.ccl);} // v258
   if(L.risk){document.getElementById('heroRisk').textContent=`${fmt.format(L.risk.value)} pb`;marketChange('heroRiskChange',L.risk,true);document.getElementById('heroRiskDate').textContent=stamp(L.risk);}
   // v143: compras netas de divisas del BCRA (millones de USD), acumulado del mes y reservas.
   if(L.bcra&&Number.isFinite(Number(L.bcra.value))){const b=L.bcra,usd=n=>`${n>0?'+':n<0?'−':''}US$ ${new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}).format(Math.abs(n))} M`,MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],[yy,mm,dd]=String(b.date).split('-');
@@ -894,7 +895,7 @@ const mktBizDay=d=>{const w=new Date(d+'T12:00:00Z').getUTCDay();return w!==0&&w
 const mktClose=x=>{const d=String(x?.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return x;const t=new Date(d+'T12:00:00Z');for(let i=0;i<15&&!mktBizDay(t.toISOString().slice(0,10));i++)t.setUTCDate(t.getUTCDate()-1);const c=t.toISOString().slice(0,10);return c===d?x:{...x,date:c,closed:true};};
 let marketsShown={};
 const mktNewer=(n,p)=>{if(!n)return p||null;if(!p)return n;const dn=String(n.date||'').slice(0,10),dp=String(p.date||'').slice(0,10);if(dn!==dp)return dn>dp?n:p;return String(n.updatedAt||'')>=String(p.updatedAt||'')?n:p;};
-function showMarkets(L){if(!L)return;const m={};for(const k of ['merval','dollar','risk','bna','bcra'])m[k]=k==='bcra'?mktNewer(L[k],marketsShown[k]):mktNewer(mktClose(L[k]),mktClose(marketsShown[k]));marketsShown=m;paintMarkets(m);}
+function showMarkets(L){if(!L)return;const m={};for(const k of ['merval','dollar','ccl','risk','bna','bcra'])m[k]=k==='bcra'?mktNewer(L[k],marketsShown[k]):mktNewer(mktClose(L[k]),mktClose(marketsShown[k]));marketsShown=m;paintMarkets(m);}
 async function loadMarketsFast(){
   if(marketsInFlight)return;marketsInFlight=true;
   if(!marketsFastLoaded){try{showMarkets(window.__MARKETS__?.latest);const cached=JSON.parse(localStorage.getItem('macroMarketsSnapshot')||'null');if(cached?.latest)showMarkets(cached.latest);}catch{}}
@@ -1425,6 +1426,7 @@ function openKpiModal(key){const card=document.querySelector(`.kpi[data-kpi="${k
 // Worker va registrando en cada actualización). Mientras está abierto se refresca cada minuto.
 const MKT_META={merval:{id:'heroMerval',title:'Merval',agency:'BYMA',unit:'pts',fmt:v=>`${new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}).format(v)} pts`},
   dollar:{id:'heroDollar',title:'Dólar MEP',agency:'Mercado',unit:'$',fmt:v=>`$ ${new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)}`},
+  ccl:{id:'heroCcl',title:'Dólar CCL',agency:'Mercado',unit:'$',fmt:v=>`$ ${new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)}`},
   risk:{id:'heroRisk',title:'Riesgo país',agency:'J.P. Morgan (EMBI)',unit:'pb',fmt:v=>`${new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}).format(v)} pb`},
   bna:{id:'heroBna',title:'Dólar oficial BNA',agency:'Banco Nación',unit:'$',fmt:v=>`$ ${new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)}`}};
 let mktModalKey=null,mktModalTimer=null;

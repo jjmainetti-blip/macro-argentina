@@ -418,3 +418,18 @@ body.modal-open{overflow:hidden}
   .acct-pay-table td:nth-child(5) .link-btn{padding:2px 0}
   .acct-table tr.acct-future{background:#f6faff}.acct-table tr.acct-next-row{background:#fff7e0}
 }
+/* v258 · "Mercados ahora": seis indicadores (se sumó el dólar CCL) siempre en una sola línea. En pantallas medianas
+   se achican letra y márgenes; en celular sigue siendo la tira con desplazamiento horizontal. */
+@media(min-width:721px){
+  .market-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  .market-grid .market-card:last-child{grid-column:auto}
+  .market-grid .market-card>strong{font-size:clamp(.78rem,1.25vw,1.05rem);overflow:hidden;text-overflow:ellipsis}
+}
+@media(min-width:721px) and (max-width:1100px){
+  .market-grid{gap:6px}
+  .market-grid .market-card{padding:7px 8px}
+  .market-grid .market-card{grid-template-columns:1fr;grid-template-areas:"label" "value" "change" "date"}
+  .market-grid .market-card>span{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .market-grid .market-card>em{font-size:.66rem;justify-self:start}
+  .market-grid .market-card>small{font-size:9px}
+}
