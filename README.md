@@ -924,8 +924,3 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
   - Email (`mailto:`) y WhatsApp (`wa.me`): texto corto — herramienta, monto → resultado, tasa de conversión o porcentaje, condiciones y enlace a la herramienta.
   - Instagram: imagen 1080×1350 con la estética del sitio (menú para compartir en el celular; descarga + texto copiado en la computadora).
 - Cada herramienta publica su resumen con `window.mdCalcShare(idResultado, {tool, lead, big, rows, note})` (null cuando no hay resultado): `fx-converter.js`, `uva-calc.js`, `currency-calc.js` y la calculadora de actualización en `app.js`.
-
-## v260 — Calculadoras: todo se comparte como imagen, y se suma X
-- `calc-share.js`: Email, WhatsApp, X e Instagram comparten la misma imagen 4:5 del resultado.
-  - Celular: menú para compartir del sistema con la imagen (y una línea con el enlace).
-  - Computadora: la imagen se copia al portapapeles (si no se puede, se descarga) y se abre WhatsApp (`wa.me`), X (`x.com/intent/post`) o el correo (`mailto:`) con una línea y el enlace, para pegarla. Instagram: descarga + epígrafe copiado.

@@ -70,6 +70,7 @@
   function calc(e) {
     e?.preventDefault();
     const out = $('uvaResult'), x = amountInUva(), tna = parse($('uvaRate').value), years = Number($('uvaTerm').value), n = years * 12;
+    window.mdCalcShare?.('uvaResult', null);
     if (x.error) { out.textContent = x.error; return; }
     if (!(tna >= 0) || tna > 100) { out.textContent = 'Elegí un banco o ingresá una tasa nominal anual válida (por ejemplo 7,5).'; return; }
     const i = tna / 1200, cuotaUva = i === 0 ? x.uvas / n : x.uvas * i / (1 - Math.pow(1 + i, -n));
@@ -87,6 +88,11 @@
       <dt>Ingreso mínimo orientativo</dt><dd>$ ${nf(0).format(cuotaArs / (rci / 100))} <small>(cuota = ${nf(0).format(rci)}% del ingreso)</small></dd></dl>
       ${warn.map(w => `<div class="uva-warn">${w}</div>`).join('')}
       <small>Valores en pesos con la UVA del ${dmy(x.U.date)} ($ ${nf(2).format(x.U.value)})${x.F ? ` y el dólar ${x.F.label} ($ ${nf(2).format(x.F.value)})` : ''}. La cuota en pesos sube cada mes con la UVA.</small></div>`;
+    // v259 · Resumen para compartir: cuota, monto del crédito, tasa y plazo.
+    const unit = $('uvaUnit').value, cap = unit === 'usd' && x.usd ? `US$ ${nf(0).format(x.usd)}` : unit === 'uva' ? `${nf(0).format(x.uvas)} UVAs` : `$ ${nf(0).format(x.ars)}`;
+    window.mdCalcShare?.('uvaResult', { tool: 'Crédito hipotecario UVA', lead: 'Cuota inicial por mes:', big: `$ ${nf(0).format(cuotaArs)}`,
+      rows: [['Monto del crédito', cap], ['Tasa', `${pct(tna)} TNA${b?.name ? ` · ${b.name}` : ''}`], ['Plazo', `${years} años · ${n} cuotas`], ['Cuota en UVAs (fija)', `${nf(2).format(cuotaUva)} UVAs`]],
+      note: `UVA del ${dmy(x.U.date)}: $ ${nf(2).format(x.U.value)}. La cuota en pesos se ajusta cada mes por la UVA.` });
   }
 
   async function load() {

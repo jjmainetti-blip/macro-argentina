@@ -1,19 +1,28 @@
 // v259 · Compartir el resultado de las calculadoras y del conversor de monedas por email, WhatsApp o Instagram.
 // Cada herramienta, al calcular, publica un resumen corto con window.mdCalcShare(id, datos) (o null si no hay resultado):
 //   { tool, lead, big, rows: [[etiqueta, valor], …], note, hash }
-// v260: todos los canales comparten la misma imagen 4:5 con la estética del sitio (monto, resultado y tasa/porcentaje).
+// Email y WhatsApp comparten un texto breve (monto, resultado y tasa/porcentaje); Instagram, una imagen 4:5 con la
+// estética del sitio (en el celular se abre el menú para compartir; en la computadora se descarga la imagen).
 (function () {
   'use strict';
   const SITE = 'https://macrodatos.ar';
   const TOOLS = { fxcResult: 'fxConv', updateResult: 'updateCalc', uvaResult: 'uvaCalc', ccResult: 'currencyCalc' };
   const DATA = {};
-  const ICON = { x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4.6l4.1 5.6L17.6 4H20l-6.2 7.2L20.4 20h-4.6l-4.4-6-5.2 6H4l6.5-7.5z" fill="currentColor"/></svg>', email: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>', whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 8.3c.2-.4.5-.4.8-.4h.5c.2 0 .4.1.5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.6 1 1.5 1.9 2.5 2.4.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.3.3.5 0 .8-.6 1.7-1.6 1.8-1.3.2-3-.4-4.6-2-1.6-1.6-2.3-3.3-2.1-4.6.1-.6.3-1.1.4-1.5z" fill="currentColor"/></svg>', instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>' };
+  const ICON = { email: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>', whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 8.3c.2-.4.5-.4.8-.4h.5c.2 0 .4.1.5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.6 1 1.5 1.9 2.5 2.4.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.3.3.5 0 .8-.6 1.7-1.6 1.8-1.3.2-3-.4-4.6-2-1.6-1.6-2.3-3.3-2.1-4.6.1-.6.3-1.1.4-1.5z" fill="currentColor"/></svg>', instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>' };
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const touch = () => matchMedia('(pointer:coarse)').matches;
   const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   const plain = s => String(s ?? '').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/\^(-?\d+)/g, (_, d) => [...d].map(c => SUP[c] || c).join('')).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const today = () => { const d = new Date(); return `${d.getDate()} ${MES[d.getMonth()]} ${d.getFullYear()}`; };
   const urlOf = D => `${SITE}/#${D.hash || 'calculadoras'}`;
+
+  function text(D) {
+    const L = [`${D.tool} · Macrodatos`, '', `${plain(D.lead)} ${plain(D.big)}`.trim()];
+    for (const [k, v] of D.rows || []) L.push(`${k}: ${plain(v)}`);
+    if (D.note) L.push(plain(D.note));
+    L.push('', `Calculalo en ${urlOf(D).replace('https://', '')}`);
+    return L.join('\n');
+  }
 
   // ── Imagen 1080×1350 (Instagram) ─────────────────────────────────────────────────────────────────────────
   const F = (w, px) => `${w} ${px}px Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
@@ -73,42 +82,24 @@
     toastEl.innerHTML = html; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms);
   }
 
-  // v260 · Todo se comparte como imagen. En el celular, con el menú del sistema (WhatsApp, Mail, X, Instagram…).
-  // En la computadora no se puede adjuntar una imagen desde un enlace: se copia al portapapeles (o se descarga) y se
-  // abre WhatsApp, X o el correo para pegarla, con una línea de texto y el enlace a la herramienta.
-  const NET = { email: 'el correo', whatsapp: 'WhatsApp', x: 'X', instagram: 'Instagram' };
   async function share(id, net) {
     const D = DATA[id]; if (!D) return;
-    const url = urlOf(D), line = `${D.tool}: ${plain(D.big)}`, caption = `${line}\nCalculalo en ${url.replace('https://', '')}`;
-    const imgP = image(D);
-    if (touch() && navigator.share) {
-      const { blob, name } = await imgP, file = new File([blob], name, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: caption }); } catch (e) { if (e?.name !== 'AbortError') throw e; } return; }
-    }
-    if (net === 'instagram') {
-      const { blob, name } = await imgP; download(blob, name);
-      try { await navigator.clipboard?.writeText?.(caption); } catch { }
-      toast('Se descargó la imagen (formato Instagram 4:5). Subila desde la app o desde instagram.com; el texto quedó copiado para el epígrafe.', 8000); return;
-    }
-    // Se abre la pestaña ya (si no, el navegador la bloquea por esperar a la imagen) y se copia la imagen.
-    const w = net === 'email' ? null : window.open('about:blank', '_blank');
-    let copied = false;
-    if (navigator.clipboard?.write && window.ClipboardItem) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': imgP.then(r => r.blob) })]); copied = true; } catch { copied = false; } }
-    const r = await imgP; if (!copied) download(r.blob, r.name);
-    const paste = copied ? 'pegala con Ctrl+V (⌘V en Mac)' : 'adjuntá la imagen que se descargó';
-    const href = net === 'x' ? `https://x.com/intent/post?text=${encodeURIComponent(line)}&url=${encodeURIComponent(url)}`
-      : net === 'whatsapp' ? `https://wa.me/?text=${encodeURIComponent(`${line} · ${url}`)}`
-      : `mailto:?subject=${encodeURIComponent(`${D.tool} · Macrodatos`)}&body=${encodeURIComponent(`Te comparto este cálculo de Macrodatos (${copied ? 'pegá acá la imagen copiada' : 'adjuntá la imagen descargada'}).\n\n${url}`)}`;
-    if (net === 'email') location.href = href; else if (w) { try { w.opener = null; } catch { } w.location.href = href; }
-    const how = `${copied ? 'La imagen quedó copiada' : 'Se descargó la imagen'}: en ${NET[net]}, ${paste}.`;
-    toast(net !== 'email' && !w ? `${how} <a href="${href}" target="_blank" rel="noopener">Abrir ${NET[net]}</a>` : how, 9000);
+    const t = text(D);
+    if (net === 'email') { location.href = `mailto:?subject=${encodeURIComponent(`${D.tool}: ${plain(D.big)}`)}&body=${encodeURIComponent(t)}`; return; }
+    if (net === 'whatsapp') { const w = window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, '_blank'); if (w) try { w.opener = null; } catch { } else location.href = `https://wa.me/?text=${encodeURIComponent(t)}`; return; }
+    const { blob, name } = await image(D);
+    const file = new File([blob], name, { type: 'image/png' });
+    if (touch() && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: t }); } catch (e) { if (e?.name !== 'AbortError') throw e; } return; }
+    download(blob, name);
+    try { await navigator.clipboard?.writeText?.(t); } catch { }
+    toast('Se descargó la imagen (formato Instagram 4:5). Subila desde la app o desde instagram.com; el texto quedó copiado para el epígrafe.', 8000);
   }
 
   function bar(resultId) {
     const out = document.getElementById(resultId); if (!out || out.parentElement.querySelector(`.calc-share[data-for="${resultId}"]`)) return null;
     const el = document.createElement('div'); el.className = 'share-bar calc-share'; el.dataset.for = resultId; el.hidden = true;
     el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Compartir el resultado');
-    el.innerHTML = `<span>Compartir</span>${[['email', 'Email'], ['whatsapp', 'WhatsApp'], ['x', 'X'], ['instagram', 'Instagram']].map(([k, l]) => `<button type="button" data-share="${k}" title="Compartir la imagen del resultado por ${l}">${ICON[k]}<b>${l}</b></button>`).join('')}`;
+    el.innerHTML = `<span>Compartir</span>${[['email', 'Email'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram']].map(([k, l]) => `<button type="button" data-share="${k}" title="Compartir por ${l}">${ICON[k]}<b>${l}</b></button>`).join('')}`;
     out.after(el);
     el.addEventListener('click', async e => {
       const b = e.target.closest('[data-share]'); if (!b || b.disabled) return;

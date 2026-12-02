@@ -40,12 +40,19 @@
   function compute() {
     const out = $('fxcResult'), amt = parseAmount($('fxcAmount').value), from = $('fxcFrom').value, to = $('fxcTo').value;
     if (!st.data) return;
+    window.mdCalcShare?.('fxcResult', null);
     if (amt === null) { out.innerHTML = 'Ingresá un monto (por ejemplo, 1.000 o 1.500,50).'; return; }
     const a = arsPer(from), b = arsPer(to);
     if (!a || !b) { out.innerHTML = `No hay cotización ${st.side==='mid'?'promedio':'de '+SIDE[st.side]} del dólar ${DOLLAR[st.dollar]} disponible en este momento.`; return; }
     const res = amt * a / b, unit = a / b;
     const viaUsd = ![from, to].every(c => c === 'ARS' || c === 'USD') && from !== to;
     out.innerHTML = `<strong>${fmt(res, to)} ${to}</strong><br>${fmt(amt, from)} ${from} = ${fmt(res, to)} ${to} · ${unit < 0.01 ? `1 ${to} = ${fmt(1 / unit, from)} ${from}` : `1 ${from} = ${fmt(unit, to)} ${to}`}<br><small>Dólar ${DOLLAR[st.dollar]}, cotización ${st.side==='mid'?'promedio':'de '+SIDE[st.side]}${viaUsd ? ', con el dólar como puente' : ''}.</small>`;
+    // v259 · Resumen para compartir: monto, resultado y tipo de cambio usado.
+    const q = st.data.dollars?.[st.dollar], when = q?.updatedAt ? new Date(q.updatedAt) : null;
+    const at = when && !isNaN(when) ? new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(when) : null;
+    window.mdCalcShare?.('fxcResult', { tool: 'Conversor de monedas', lead: `${fmt(amt, from)} ${from} =`, big: `${fmt(res, to)} ${to}`,
+      rows: [['Tipo de cambio', unit < 0.01 ? `1 ${to} = ${fmt(1 / unit, from)} ${from}` : `1 ${from} = ${fmt(unit, to)} ${to}`], ['Dólar de referencia', `${DOLLAR[st.dollar]} · ${st.side === 'mid' ? 'promedio' : SIDE[st.side]}${viaUsd ? ' (puente USD)' : ''}`]],
+      note: at ? `Cotización del ${at.replace(',', '')} hs.` : '' });
   }
   function paintMeta() {
     const d = st.data; if (!d) return;

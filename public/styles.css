@@ -433,3 +433,7 @@ body.modal-open{overflow:hidden}
   .market-grid .market-card>em{font-size:.66rem;justify-self:start}
   .market-grid .market-card>small{font-size:9px}
 }
+/* v259 · Compartir el resultado de las calculadoras y del conversor */
+.calc-share[hidden]{display:none!important}
+.calc-share{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.calc-share button[data-share=email]:hover{color:var(--blue);border-color:#9fc2ee;background:#f4f8ff}

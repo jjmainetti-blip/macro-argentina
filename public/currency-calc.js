@@ -39,6 +39,7 @@
     e?.preventDefault();
     const out = $('ccResult'), I = idx();
     const amount = parse($('ccAmount').value), ym = `${$('ccYear').value}-${$('ccMonth').value}`;
+    window.mdCalcShare?.('ccResult', null);
     if (!Number.isFinite(amount) || amount <= 0) { out.textContent = 'Ingresá un monto mayor que cero.'; return; }
     if (!I || !Object.keys(I).length) { out.textContent = 'Todavía se está cargando la inflación histórica. Probá de nuevo en unos segundos.'; return; }
     const keys = Object.keys(I).sort(), last = keys.at(-1), first = keys[0];
@@ -53,6 +54,10 @@
     out.innerHTML = `<strong>${cur.short} ${fmtN.format(amount)} de ${label(ym)}</strong> equivalen hoy a <b class="cc-big">${money(today)}</b>
       <small>a precios de ${label(last)} (último IPC publicado).</small>${usdHtml}
       <ul class="cc-detail"><li>Sólo por el cambio de moneda: ${money(nominalPesos)} actuales.</li><li>Los precios se multiplicaron por ${mult} desde ${label(ym)}.</li></ul>`;
+    // v259 · Resumen para compartir: monto de origen, equivalente de hoy, dólar y multiplicador de precios.
+    const usdRow = fx?.bna?.sell ? ['En dólares (oficial BNA)', `${usdFmt(today / fx.bna.sell)} · a $ ${fmtN.format(fx.bna.sell)}`] : fx?.mep?.sell ? ['En dólares (MEP)', `${usdFmt(today / fx.mep.sell)} · a $ ${fmtN.format(fx.mep.sell)}`] : null;
+    window.mdCalcShare?.('ccResult', { tool: '¿Cuánto vale hoy?', lead: `${cur.id === 'peso' ? `$ ${fmtN.format(amount)}` : `${fmtN.format(amount)} ${cur.lname.replace(/\s*\(.*\)$/, '')}`} de ${label(ym)} equivalen hoy a`, big: money(today),
+      rows: [usdRow, ['Inflación acumulada', `los precios se multiplicaron por ${mult}`]].filter(Boolean), note: `A precios de ${label(last)} (último IPC publicado).` });
   }
   // Dólar de hoy (venta), del mismo servicio que el conversor de monedas.
   let fxP = null;
