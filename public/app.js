@@ -1091,6 +1091,21 @@ function applyRemExpectations(S){
   if(Number.isFinite(Number(L.inflationNext12))){set('remInf',pct(Number(L.inflationNext12)));if(sv){const [y,m]=L.survey.split('-').map(Number);set('remInfNote',`Expectativa del REM de ${sv} (hasta ${MES[m-1]} ${y+1}).`);}}
   {const sv0=remSurveyList(S).at(-1);if(sv0){const ipcOff=ipcMonthlyOfficial(S),m0=Object.keys(sv0.e.ipcM||{}).sort().find(k=>ipcOff[k]===undefined);
     if(m0){set('remMonth',pct(sv0.e.ipcM[m0]));set('remMonthTitle',`Inflación ${MES[+m0.slice(5)-1]} ${m0.slice(0,4)}`);set('remMonthNote',`Inflación mensual esperada en el REM de ${MES[+sv0.k.slice(5)-1]}. Tocá para ver cómo cambiaron las expectativas.`);}}}
+  // v263 · Cambio contra el REM anterior debajo de cada indicador: verde si mejoró, rojo si empeoró (inflación y dólar:
+  // mejor si bajan; PIB: mejor si sube). Se comparan las medianas de las tablas de los dos últimos relevamientos.
+  {const list=remSurveyList(S),i=list.findIndex(x=>x.k===L.survey),cur=i>0?list[i]:null,prev=i>0?list[i-1]:null;
+    const nf1=new Intl.NumberFormat('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1}),nf0=new Intl.NumberFormat('es-AR',{maximumFractionDigits:0});
+    const delta=(id,a,b,higherIsBetter,kind)=>{const el=document.getElementById(id);if(!el)return;const A=Number(a),B=Number(b);
+      if(!cur||!prev||!Number.isFinite(A)||!Number.isFinite(B)){el.hidden=true;return;}
+      const d=A-B,zero=kind==='fx'?Math.abs(d)<0.5:Math.abs(d)<0.05,ref=`REM de ${MES[+prev.k.slice(5)-1]}`;
+      const txt=kind==='fx'?`${d>0?'+':'−'}$${nf0.format(Math.abs(d))}`:`${d>0?'+':'−'}${nf1.format(Math.abs(d))} p.p.`;
+      el.className=`rem-delta ${zero?'flat':(d>0)===higherIsBetter?'good':'bad'}`;el.textContent=zero?`Sin cambios vs ${ref}`:`${d>0?'▲':'▼'} ${txt} vs ${ref}`;
+      el.title=zero?'':`${(d>0)===higherIsBetter?'Mejoró':'Empeoró'} respecto del ${ref} (${kind==='fx'?`$${nf0.format(B)}`:`${nf1.format(B)}%`}).`;el.hidden=false;};
+    const sv0=remSurveyList(S).at(-1),ipcOff=ipcMonthlyOfficial(S),m0=sv0?Object.keys(sv0.e.ipcM||{}).sort().find(k=>ipcOff[k]===undefined):null;
+    delta('remMonthDelta',m0&&sv0?.k===cur?.k?cur.e.ipcM?.[m0]:null,m0?prev?.e.ipcM?.[m0]:null,false,'pp');
+    delta('remGdpDelta',cur?.e.gdpY?.[gy],prev?.e.gdpY?.[gy],true,'pp');
+    delta('remFxDelta',cur?.e.fxM?.[`${fy}-12`],prev?.e.fxM?.[`${fy}-12`],false,'fx');
+    delta('remInfDelta',cur?.e.ipc12,prev?.e.ipc12,false,'pp');}
   const c=document.getElementById('remCallout');
   if(c&&sv&&L.participants){c.innerHTML=`<strong>REM de ${sv}</strong>${L.published?` (publicado el ${displayDay(L.published)})`:''}: ${L.participants} participantes${L.consultants?`: ${L.consultants} consultoras y centros de investigación`:''}${L.banks?` y ${L.banks} entidades financieras`:''}. Las proyecciones del REM no son pronósticos propios del BCRA.`;}
 }

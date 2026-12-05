@@ -437,3 +437,10 @@ body.modal-open{overflow:hidden}
 .calc-share[hidden]{display:none!important}
 .calc-share{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .calc-share button[data-share=email]:hover{color:var(--blue);border-color:#9fc2ee;background:#f4f8ff}
+/* v263 · REM: cambio contra el relevamiento anterior */
+.rem-delta{display:inline-block;margin-top:8px;padding:3px 8px;border-radius:999px;font-style:normal;font-size:11px;font-weight:800;letter-spacing:-.01em}
+.rem-delta[hidden]{display:none}
+.rem-delta.good{background:#e6f6ee;color:#13734a}.rem-delta.bad{background:#fdecec;color:#b4232f}.rem-delta.flat{background:#eef2f7;color:#52657c}
+.forecast.featured .rem-delta.good{background:rgba(46,204,128,.16);color:#7ee2ad}
+.forecast.featured .rem-delta.bad{background:rgba(255,99,99,.16);color:#ff9d9d}
+.forecast.featured .rem-delta.flat{background:rgba(255,255,255,.1);color:#c6d4e4}

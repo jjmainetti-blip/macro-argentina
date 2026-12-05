@@ -937,3 +937,6 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 ## v262 — REM: dólar esperado para diciembre ($26 → $1.616)
 - El resumen del REM de noviembre 2026 cambió la redacción: «se ubicó en $1.616 por dólar para el promedio de diciembre de 2026 (+$26/USD comparado con el REM anterior)». La regex buscaba «diciembre de AAAA … $X/USD» y tomaba la variación (+$26).
 - `rem()`: acepta las dos redacciones, descarta montos precedidos por «+/−», exige un valor ≥ $100 y, si la tabla xlsx del mismo relevamiento está disponible, usa el valor de la tabla.
+
+## v263 — REM: cambio contra el relevamiento anterior
+- Debajo de cada indicador de «Qué espera el mercado» (inflación del mes, PIB del año, dólar de diciembre e inflación a 12 meses) se muestra la diferencia con la mediana del REM anterior (`surveys`): en p.p. o en $ para el dólar, verde si mejoró y rojo si empeoró (inflación y dólar: mejor si bajan; PIB: mejor si sube), gris si no cambió.
