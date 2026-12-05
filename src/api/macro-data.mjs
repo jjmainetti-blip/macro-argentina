@@ -763,8 +763,15 @@ async function rem(){
   // v140: sin años fijos — "nivel de PIB real 1,5% superior al promedio de 2025" → 2026: +1,5%.
   const gdpM=text.match(/PIB real\s*([\d,]+)%\s*(superior|inferior)\s+al promedio de\s+(20\d{2})/i);
   const gdp=gdpM?[gdpM[0],(gdpM[2].toLowerCase()==='inferior'?'-':'')+gdpM[1]]:null,gdpYear=gdpM?+gdpM[3]+1:null;
-  const fxM=text.match(/diciembre de\s+(20\d{2})[^$]{0,100}\$\s*([\d\.]+)\/USD/i);
-  const fx=fxM?[fxM[0],fxM[2]]:null,fxYear=fxM?+fxM[1]:null;
+  // v262 · Tipo de cambio esperado para diciembre. El BCRA alterna dos redacciones: «…diciembre de 2026 en $1.590/USD» y
+  // «…se ubicó en $1.616 por dólar para el promedio de diciembre de 2026 (+$26/USD comparado con el REM anterior)».
+  // Con la segunda, la regex vieja tomaba la variación (+$26). Ahora: se descartan montos precedidos por +/−, se aceptan
+  // ambos órdenes, se exige un valor plausible (≥ $100) y, si la tabla xlsx del mismo relevamiento lo trae, manda la tabla.
+  const fxCands=[];
+  for(const m of text.matchAll(/(?<![+\-−]\s?)\$\s*([\d.]+)(?:,\d+)?\s*(?:por d[oó]lar|\/USD)[^.$]{0,90}?diciembre de\s+(20\d{2})/gi))fxCands.push({year:+m[2],value:Number(m[1].replace(/\./g,'')),txt:m[0]});
+  for(const m of text.matchAll(/diciembre de\s+(20\d{2})[^$]{0,100}?(?<![+\-−]\s?)\$\s*([\d.]+)(?:,\d+)?\s*\/USD/gi))fxCands.push({year:+m[1],value:Number(m[2].replace(/\./g,'')),txt:m[0]});
+  const fxOk=fxCands.filter(c=>c.value>=100).sort((a,b)=>a.year-b.year||text.indexOf(a.txt)-text.indexOf(b.txt))[0]||null;
+  const fx=fxOk?[fxOk.txt,String(fxOk.value)]:null,fxYear=fxOk?fxOk.year:null;
   let cpi=null;try{cpi=await remCpiMonthly(html);}catch(e){cpi={...REM_CPI_FALLBACK,fallback:true,error:String(e?.message||e)};}
   if(!text&&cpi.fallback)throw new Error('REM no disponible');
   const pub=text.match(/publicado el d[ií]a\s+(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\s+de\s+(20\d{2})/i);
@@ -774,7 +781,7 @@ async function rem(){
   // v140: si el texto y el xlsx corresponden a relevamientos distintos, no se mezclan.
   const sameSurvey=!cpi?.survey||!survey||cpi.survey===survey;
   const surveys=(sameSurvey&&cpi?.entry&&cpi?.survey&&!cpi.fallback)?{[cpi.survey]:{...cpi.entry,published:pub?`${pub[3]}-${String(MES[pub[2].toLowerCase()]).padStart(2,'0')}-${String(+pub[1]).padStart(2,'0')}`:null}}:undefined;
-  return {status:'ok',source:'REM BCRA',sourceUrl:URLS.rem,...(surveys?{surveys}:{}),latest:{survey,published:pub?`${pub[3]}-${String(MES[pub[2].toLowerCase()]).padStart(2,'0')}-${String(+pub[1]).padStart(2,'0')}`:null,participants:participants?+participants[1]:null,consultants:participants?+participants[2]:null,banks:participants?+participants[3]:null,gdpYear,gdp:gdp?Number(gdp[1].replace(',','.')):null,gdp2026:gdp&&gdpYear===2026?Number(gdp[1].replace(',','.')):null,fxDecYear:fxYear||(sameSurvey?cpi?.fxDec?.year:null)||null,fxDec:fx?Number(fx[1].replace(/\./g,'')):(sameSurvey&&cpi?.fxDec?cpi.fxDec.value:null),fxDec2026:fx&&fxYear===2026?Number(fx[1].replace(/\./g,'')):(sameSurvey&&cpi?.fxDec?.year===2026?cpi.fxDec.value:null),inflationNext12:sameSurvey&&Number.isFinite(cpi?.next12)?cpi.next12:null},cpiExpected:cpi};
+  return {status:'ok',source:'REM BCRA',sourceUrl:URLS.rem,...(surveys?{surveys}:{}),latest:{survey,published:pub?`${pub[3]}-${String(MES[pub[2].toLowerCase()]).padStart(2,'0')}-${String(+pub[1]).padStart(2,'0')}`:null,participants:participants?+participants[1]:null,consultants:participants?+participants[2]:null,banks:participants?+participants[3]:null,gdpYear,gdp:gdp?Number(gdp[1].replace(',','.')):null,gdp2026:gdp&&gdpYear===2026?Number(gdp[1].replace(',','.')):null,...(()=>{const tab=sameSurvey&&!cpi?.fallback&&cpi?.fxDec?.value>=100?cpi.fxDec:null,y=tab?tab.year:fxYear||(sameSurvey?cpi?.fxDec?.year:null)||null,v=tab?tab.value:fx?Number(fx[1]):(sameSurvey&&cpi?.fxDec?.value>=100?cpi.fxDec.value:null);return {fxDecYear:y,fxDec:v,fxDec2026:y===2026?v:null};})(),inflationNext12:sameSurvey&&Number.isFinite(cpi?.next12)?cpi.next12:null},cpiExpected:cpi};
 }
 // v211 · Índice de salarios (INDEC, base octubre 2016=100): total, privado registrado, público, total registrado y
 // privado no registrado. Primaria: CSV oficial de INDEC (se reemplaza en cada informe); respaldo: Datos Argentina

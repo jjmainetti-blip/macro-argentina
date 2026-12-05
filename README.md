@@ -933,3 +933,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 ## v261 — Riesgo país: períodos presidenciales
 - Serie histórica «Riesgo país» (diaria): mismas marcas que el ICG — línea al inicio de cada mandato, foto y nombre arriba — con las fechas exactas de asunción (`RISK_PRESIDENTS`): Menem y De la Rúa (círculo con iniciales; la fuente de fotos no las tiene), Duhalde, N. Kirchner, CFK I y II, Macri, A. Fernández y Milei; línea punteada en la transición de diciembre de 2001.
 - `icgPresidentialPlugin` ahora acepta `presidents` y `transition` por opción (el ICG sigue igual), omite los mandatos fuera del rango elegido y no rotula los que ocupan menos de 14 px.
+
+## v262 — REM: dólar esperado para diciembre ($26 → $1.616)
+- El resumen del REM de noviembre 2026 cambió la redacción: «se ubicó en $1.616 por dólar para el promedio de diciembre de 2026 (+$26/USD comparado con el REM anterior)». La regex buscaba «diciembre de AAAA … $X/USD» y tomaba la variación (+$26).
+- `rem()`: acepta las dos redacciones, descarta montos precedidos por «+/−», exige un valor ≥ $100 y, si la tabla xlsx del mismo relevamiento está disponible, usa el valor de la tabla.
