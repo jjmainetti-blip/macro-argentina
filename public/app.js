@@ -452,7 +452,7 @@ const seriesConfig = {
   tradeBalance:{title:'Balanza comercial',subtitle:'Saldo anual · millones de USD constantes al último CPI-U',source:'INDEC + BLS',data:tradeBalance,note:'<strong>Metodología:</strong> saldo comercial anual deflactado por el CPI-U de Estados Unidos (promedio anual), expresado por defecto en dólares constantes al último CPI-U disponible. Puede alternarse a USD corrientes.'},
   exports:{title:'Exportaciones',subtitle:'Total anual · millones de USD constantes al último CPI-U',source:'INDEC + BLS',data:exportsSeries,note:'<strong>Metodología:</strong> exportaciones FOB anuales deflactadas por CPI-U de EE.UU., expresadas por defecto en dólares constantes al último CPI-U disponible. Puede alternarse a USD corrientes.'},
   imports:{title:'Importaciones',subtitle:'Total anual · millones de USD constantes al último CPI-U',source:'INDEC + BLS',data:importsSeries,note:'<strong>Metodología:</strong> importaciones anuales deflactadas por CPI-U de EE.UU., expresadas por defecto en dólares constantes al último CPI-U disponible. Cuando INDEC no publica el año en la serie histórica, se toma exportaciones − saldo; en 17 años anteriores a 1991 sin ninguno de los dos datos se usan las importaciones del balance de pagos llevadas a CIF (≈ +8,6%).'},
-  countryRisk:{title:'Riesgo país',subtitle:'EMBI Argentina · diario · puntos básicos',source:'J.P. Morgan vía republicadores trazables',data:countryRisk,note:'<strong>Metodología:</strong> EMBI Argentina (J.P. Morgan) en puntos básicos, dato diario hasta el último cierre disponible. Se conserva la serie comparable desde enero de 1999; no se empalma hacia atrás con spreads de bonos de definición diferente.'},
+  countryRisk:{title:'Riesgo país',subtitle:'EMBI Argentina · diario · puntos básicos',source:'J.P. Morgan vía republicadores trazables',data:countryRisk,note:'<strong>Metodología:</strong> EMBI Argentina (J.P. Morgan) en puntos básicos, dato diario hasta el último cierre disponible. Se conserva la serie comparable desde enero de 1999; no se empalma hacia atrás con spreads de bonos de definición diferente. El color de la línea indica la fuerza política que gobernaba: PJ (azul), Alianza/UCR (rojo), kirchnerismo (celeste), PRO (amarillo) y La Libertad Avanza (violeta). Fotos de Menem y De la Rúa: Wikimedia Commons (Presidencia de la Nación).'},
   mervalUsd:{title:'Merval en USD constantes',subtitle:'Merval en USD constantes (TCR) · diario',source:'BYMA vía zion.ar · BCRA (A3500) · ArgentinaDatos · BLS (CPI-U)',data:mervalUsdDaily,note:'<strong>Metodología:</strong> Merval diario desde octubre de 1996. En USD: 1996–2001 a 1 peso = 1 USD (convertibilidad); enero–marzo de 2002 sin tipo de cambio diario (hueco); marzo 2002–2010 dividido por el dólar mayorista A3500 del BCRA; 2011–2012 por el dólar libre como aproximación al CCL; desde 2013 Merval CCL. <b>USD constantes (TCR)</b>: el valor en dólares se ajusta por la inflación de EE.UU. (CPI-U) al último mes disponible. En 2019 el índice pasó a S&P Merval y desde el 19 de octubre de 2026 lo calcula MSCI (MSCI Merval), en otra base: la serie está <b>empalmada</b> y todo el histórico se expresa en la base actual (el nivel del S&P Merval multiplicado por el cociente MSCI/S&P del último día en común, ≈0,035), así las variaciones son las originales y el último dato coincide con la cotización de hoy.'},
   freeDollar:{title:'Dólar libre',subtitle:'Venta · ARS constantes al último IPC por USD',source:'ArgentinaDatos / DolarApi + IPC compuesto',data:freeDollarReal,note:'<strong>Metodología:</strong> dólar blue/libre, punta vendedora, cierre anual. En modo real se expresa en pesos constantes al último IPC disponible con la misma cadena mensual del IPC del sitio: cada dato se deflacta con el índice de su mismo período (cierre de año → diciembre). No se empalma con mercados libres/paralelos históricos de regímenes cambiarios distintos.'},
   interestRate:{title:'Tasa de interés',subtitle:'Plazo fijo 30 días · tasa real anual · %',source:'BCRA (Datos Argentina de respaldo)',data:interestReal,note:'<strong>Metodología:</strong> tasa de depósitos a plazo fijo a 30 días (BCRA, API de Estadísticas), promedio anual, promedio de cada mes o dato de cada día hábil. La tasa real anual es el rendimiento de renovar el plazo fijo cada mes del año (TNA del mes × 30/365) frente a la inflación de esos mismos meses, con la misma cadena mensual del IPC del sitio. Si faltan meses de tasa, se usa Fisher con la tasa y la inflación promedio del año. La tasa real mensual es la de ese mes (TNA × 30/365 contra la inflación del mes) llevada a un año: el rendimiento de renovarla 12 veces. La serie diaria es sólo nominal (TNA).'},
@@ -660,7 +660,7 @@ function renderHistory(key){
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:12,usePointStyle:true}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${seriesValueLabel('bop',c.raw)}`}}},scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{stacked:true,grid:{color:'#edf2f7'},ticks:{callback:v=>seriesTickLabel('bop',v)}}}}});
     return;}
   const riskPres=currentSeries==='countryRisk'&&!asBars; // v261: períodos presidenciales sobre el riesgo país
-  historyChart=new Chart(document.getElementById('historyChart'),{type:asBars?'bar':'line',plugins:riskPres?[icgPresidentialPlugin]:[],data:{labels,datasets:[asBars?{label:cfg.title,data:values,backgroundColor:barColor,borderColor:barBorder,borderWidth:ctx=>ctx.dataIndex>=projFrom?2:0,borderRadius:2,maxBarThickness:22}:{label:cfg.title,data:values,borderColor:'#0b5bd3',backgroundColor:'rgba(11,91,211,.08)',fill:true,tension:.18,pointRadius:shown.length>35?0:2,pointHoverRadius:5,borderWidth:2.3}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:riskPres?78:0}},interaction:{mode:'index',intersect:false},plugins:{icgPresidents:{enabled:riskPres,periods:shown.map(x=>x[0]),presidents:RISK_PRESIDENTS,transition:'2001-12-21'},legend:{display:false},tooltip:{callbacks:{label:c=>c.dataIndex>=projFrom?`${projInfo?.kind==='ytd'?'Acumulado en el año':currentSeries==='inflation'&&projInfo?.kind==='annual'?'Estimación (INDEC + REM)':currentSeries==='inflation'?'Expectativa REM (mediana)':'Proyección REM (mediana)'}: ${seriesValueLabel(currentSeries,c.raw)}`:seriesValueLabel(currentSeries,c.raw)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{grid:{color:'#edf2f7'},ticks:{callback:v=>seriesTickLabel(currentSeries,v)}}}}});
+  historyChart=new Chart(document.getElementById('historyChart'),{type:asBars?'bar':'line',plugins:riskPres?[icgPresidentialPlugin]:[],data:{labels,datasets:[asBars?{label:cfg.title,data:values,backgroundColor:barColor,borderColor:barBorder,borderWidth:ctx=>ctx.dataIndex>=projFrom?2:0,borderRadius:2,maxBarThickness:22}:{label:cfg.title,data:values,borderColor:'#0b5bd3',backgroundColor:'rgba(11,91,211,.08)',fill:true,tension:.18,pointRadius:shown.length>35?0:2,pointHoverRadius:5,borderWidth:2.3,...(riskPres?{/* v265: color del partido gobernante */segment:{borderColor:c=>riskPartyAt(shown[c.p1DataIndex]?.[0]).color,backgroundColor:c=>hexA(riskPartyAt(shown[c.p1DataIndex]?.[0]).color,.13)}}:{})}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:riskPres?78:0}},interaction:{mode:'index',intersect:false},plugins:{icgPresidents:{enabled:riskPres,periods:shown.map(x=>x[0]),presidents:RISK_PRESIDENTS,parties:RISK_PARTIES,transition:'2001-12-21'},legend:{display:false},tooltip:{callbacks:{label:c=>c.dataIndex>=projFrom?`${projInfo?.kind==='ytd'?'Acumulado en el año':currentSeries==='inflation'&&projInfo?.kind==='annual'?'Estimación (INDEC + REM)':currentSeries==='inflation'?'Expectativa REM (mediana)':'Proyección REM (mediana)'}: ${seriesValueLabel(currentSeries,c.raw)}`:seriesValueLabel(currentSeries,c.raw)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{grid:{color:'#edf2f7'},ticks:{callback:v=>seriesTickLabel(currentSeries,v)}}}}});
 }
 document.querySelectorAll('[data-series]').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.series==='reserves'){showReservesSeries(true);document.querySelectorAll('[data-series]').forEach(b=>b.classList.toggle('active',b===btn));return;}showReservesSeries(false);document.querySelectorAll('[data-series]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentRange=btn.dataset.series==='worries'?'max':'20';/* v264: preocupaciones arranca con toda la serie */zoomFactor=1;document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range===currentRange));renderHistory(btn.dataset.series)}));
 document.querySelectorAll('[data-range]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-range]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentRange=btn.dataset.range;zoomFactor=1;renderHistory(currentSeries)}));
@@ -1239,19 +1239,24 @@ const ICG_PRESIDENTS=[
   {name:'Alberto Fernández',start:'2019-12',end:'2023-12',photo:'https://mandatos.ar/assets/fotos/af.jpg'},
   {name:'Javier Milei',start:'2023-12',end:'9999-12',photo:'https://mandatos.ar/assets/fotos/jm.jpg'}
 ];
-// v261 · Riesgo país (serie diaria desde 1999): mismas marcas, con las fechas exactas de asunción. Menem y De la Rúa
-// no tienen foto en la fuente: se dibuja un círculo con las iniciales.
+// v261 · Riesgo país (serie diaria desde 1999): mismas marcas, con las fechas exactas de asunción.
+// v265 · Fotos de Menem y De la Rúa desde Wikimedia Commons (CC BY 2.5 AR / CC BY 2.0, Presidencia de la Nación) y color
+// por fuerza política: la línea y el área del gráfico toman el color del partido que gobernaba ese día.
+const RISK_PARTIES={pj:{name:'PJ',color:'#1e40af'},alianza:{name:'Alianza (UCR)',color:'#d64545'},k:{name:'Kirchnerismo',color:'#38a8e0'},pro:{name:'PRO (Cambiemos)',color:'#e6a800'},lla:{name:'La Libertad Avanza',color:'#7c3aed'}};
 const RISK_PRESIDENTS=[
-  {name:'Carlos Menem',short:'Menem',initials:'CM',start:'1989-07-08',end:'1999-12-10'},
-  {name:'Fernando de la Rúa',short:'De la Rúa',initials:'FR',start:'1999-12-10',end:'2001-12-21'},
-  {name:'Duhalde',start:'2002-01-02',end:'2003-05-25',photo:'/assets/duhalde.jpg'},
-  {name:'Néstor Kirchner',start:'2003-05-25',end:'2007-12-10',photo:'https://mandatos.ar/assets/fotos/nk.jpg'},
-  {name:'Cristina Fernández I',start:'2007-12-10',end:'2011-12-10',photo:'https://mandatos.ar/assets/fotos/cfk.jpg'},
-  {name:'Cristina Fernández II',start:'2011-12-10',end:'2015-12-10',photo:'https://mandatos.ar/assets/fotos/cfk.jpg'},
-  {name:'Mauricio Macri',start:'2015-12-10',end:'2019-12-10',photo:'https://mandatos.ar/assets/fotos/mm.jpg'},
-  {name:'Alberto Fernández',start:'2019-12-10',end:'2023-12-10',photo:'https://mandatos.ar/assets/fotos/af.jpg'},
-  {name:'Javier Milei',start:'2023-12-10',end:'9999-12-31',photo:'https://mandatos.ar/assets/fotos/jm.jpg'}
+  {name:'Carlos Menem',short:'Menem',initials:'CM',start:'1989-07-08',end:'1999-12-10',party:'pj',photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Carlos-menem-1989-crop.jpg/120px-Carlos-menem-1989-crop.jpg',crop:[.23,0,.54]},
+  {name:'Fernando de la Rúa',short:'De la Rúa',initials:'FR',start:'1999-12-10',end:'2001-12-21',party:'alianza',photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/De_La_R%C3%BAa_%28cropped%29.jpg/120px-De_La_R%C3%BAa_%28cropped%29.jpg',crop:[.17,0,.54]},
+  {name:'Duhalde',start:'2002-01-02',end:'2003-05-25',party:'pj',photo:'/assets/duhalde.jpg'},
+  {name:'Néstor Kirchner',start:'2003-05-25',end:'2007-12-10',party:'k',photo:'https://mandatos.ar/assets/fotos/nk.jpg'},
+  {name:'Cristina Fernández I',start:'2007-12-10',end:'2011-12-10',party:'k',photo:'https://mandatos.ar/assets/fotos/cfk.jpg'},
+  {name:'Cristina Fernández II',start:'2011-12-10',end:'2015-12-10',party:'k',photo:'https://mandatos.ar/assets/fotos/cfk.jpg'},
+  {name:'Mauricio Macri',start:'2015-12-10',end:'2019-12-10',party:'pro',photo:'https://mandatos.ar/assets/fotos/mm.jpg'},
+  {name:'Alberto Fernández',start:'2019-12-10',end:'2023-12-10',party:'k',photo:'https://mandatos.ar/assets/fotos/af.jpg'},
+  {name:'Javier Milei',start:'2023-12-10',end:'9999-12-31',party:'lla',photo:'https://mandatos.ar/assets/fotos/jm.jpg'}
 ];
+// Partido que gobernaba en una fecha (las presidencias interinas de dic-2001 fueron del PJ).
+function riskPartyAt(k){k=String(k);if(k.length===4)k+='-07-01';else if(k.length===7)k+='-15';const pr=RISK_PRESIDENTS.find(p=>k>=p.start&&k<p.end);return RISK_PARTIES[pr?pr.party:'pj'];}
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;};
 const presidentImageCache=new Map();
 function presidentImage(url,chart){
   if(!url)return null;
@@ -1271,18 +1276,26 @@ const icgPresidentialPlugin={
     // Línea especial para la crisis/transición de diciembre de 2001, demasiado breve para rotular tres presidencias interinas por separado en datos mensuales.
     const list=opts.presidents||ICG_PRESIDENTS, tr=opts.transition||'2001-12', trans=tr>periods[0]&&tr<=periods.at(-1)?idxFor(tr):-1;
     if(trans>=0){const px=x.getPixelForValue(trans);ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(100,116,139,.65)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,area.top);ctx.lineTo(px,area.bottom);ctx.stroke();ctx.setLineDash([]);}
+    // v265: primero se calculan los mandatos visibles para usar el mismo tamaño de círculo en todos.
+    const vis=[];
     for(const pr of list){
       const si=idxFor(pr.start), ei=Math.min(idxFor(pr.end),periods.length-1);
       if(si<0||si>=periods.length||ei<si||pr.end<=periods[0]||pr.start>periods.at(-1))continue; // fuera del rango elegido
       if(ex_tooNarrow(x,si,ei))continue;
-      const sx=x.getPixelForValue(si), ex=x.getPixelForValue(ei), mid=(sx+ex)/2;
+      vis.push({pr,si,sx:x.getPixelForValue(si),ex:x.getPixelForValue(ei)});
+    }
+    const r=Math.max(8,Math.min(19,...vis.map(v=>(v.ex-v.sx)/2-1))), cy=area.top-49;
+    for(const {pr,sx,ex} of vis){
+      const mid=(sx+ex)/2, party=opts.parties&&pr.party?opts.parties[pr.party]:null;
       if(pr.start>periods[0]){ctx.strokeStyle='rgba(71,85,105,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,area.top);ctx.lineTo(sx,area.bottom);ctx.stroke();}
-      const img=presidentImage(pr.photo,chart), r=Math.min(21,Math.max(10,(ex-sx)/2-2)), cy=area.top-49;
-      if(!pr.photo&&pr.initials){ctx.fillStyle='#071b35';ctx.beginPath();ctx.arc(mid,cy,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font=`800 ${Math.round(r*.8)}px Inter, ui-sans-serif, system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pr.initials,mid,cy+1);}
-      else if(img?.complete&&img.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(mid,cy,r,0,Math.PI*2);ctx.clip();ctx.drawImage(img,mid-r,cy-r,r*2,r*2);ctx.restore();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mid,cy,r,0,Math.PI*2);ctx.stroke();}
+      const img=presidentImage(pr.photo,chart), ring=party?.color||'#fff';
+      if(img?.complete&&img.naturalWidth){/* recorte cuadrado centrado (con la cara arriba en fotos verticales), sin deformar */const w=img.naturalWidth,h=img.naturalHeight,cr=pr.crop,s=cr?w*cr[2]:Math.min(w,h),ox=cr?w*cr[0]:(w-s)/2,oy=cr?w*cr[1]:h>w?(h-s)*.2:0; /* crop: recorte [x, y, lado] en fracciones del ancho */
+        ctx.save();ctx.beginPath();ctx.arc(mid,cy,r,0,Math.PI*2);ctx.clip();ctx.drawImage(img,ox,oy,s,s,mid-r,cy-r,r*2,r*2);ctx.restore();ctx.strokeStyle=ring;ctx.lineWidth=2;ctx.beginPath();ctx.arc(mid,cy,r,0,Math.PI*2);ctx.stroke();}
+      else if(pr.initials){ctx.fillStyle='#071b35';ctx.beginPath();ctx.arc(mid,cy,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font=`800 ${Math.round(r*.8)}px Inter, ui-sans-serif, system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pr.initials,mid,cy+1);}
       ctx.fillStyle='#334155';ctx.font='600 9px Inter, ui-sans-serif, system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
       const maxWidth=Math.max(36,ex-sx-4); let label=pr.name; if(ctx.measureText(label).width>maxWidth&&pr.short)label=pr.short; if(ctx.measureText(label).width>maxWidth){label=label.replace('Fernández','F.').replace('Néstor Kirchner','N. Kirchner').replace('Alberto Fernández','A. Fernández').replace('Mauricio Macri','Macri').replace('Javier Milei','Milei');}
-      ctx.fillText(label,mid,area.top-23,maxWidth);
+      ctx.fillText(label,mid,area.top-25,maxWidth);
+      if(party){ctx.fillStyle=party.color;ctx.font='700 8px Inter, ui-sans-serif, system-ui, sans-serif';let pl=party.name;if(ctx.measureText(pl).width>maxWidth)pl=pl.replace(/\s*\(.*\)/,'');if(ctx.measureText(pl).width<=maxWidth+6)ctx.fillText(pl,mid,area.top-14,maxWidth+6);}
     }
     ctx.restore();
   }
