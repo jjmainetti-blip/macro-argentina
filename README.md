@@ -929,3 +929,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 - `calc-share.js`: Email, WhatsApp, X e Instagram comparten la misma imagen 4:5 del resultado.
   - Celular: menú para compartir del sistema con la imagen (y una línea con el enlace).
   - Computadora: la imagen se copia al portapapeles (si no se puede, se descarga) y se abre WhatsApp (`wa.me`), X (`x.com/intent/post`) o el correo (`mailto:`) con una línea y el enlace, para pegarla. Instagram: descarga + epígrafe copiado.
+
+## v261 — Riesgo país: períodos presidenciales
+- Serie histórica «Riesgo país» (diaria): mismas marcas que el ICG — línea al inicio de cada mandato, foto y nombre arriba — con las fechas exactas de asunción (`RISK_PRESIDENTS`): Menem y De la Rúa (círculo con iniciales; la fuente de fotos no las tiene), Duhalde, N. Kirchner, CFK I y II, Macri, A. Fernández y Milei; línea punteada en la transición de diciembre de 2001.
+- `icgPresidentialPlugin` ahora acepta `presidents` y `transition` por opción (el ICG sigue igual), omite los mandatos fuera del rango elegido y no rotula los que ocupan menos de 14 px.
