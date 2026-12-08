@@ -965,3 +965,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 ## v268 — Sin rueda, sin variación
 - Los días sin mercado para un activo (fines de semana y feriados; para el riesgo país, el calendario de EE.UU.) «Mercados ahora» no muestra variación porcentual, ni siquiera 0%: queda el valor con «Cierre dd/mm/aaaa». Antes, por ejemplo, el dólar MEP mostraba +0,2% en el feriado del 8/12.
 - Regla (Worker en `markets-html.mjs` y app en `marketChange`): se oculta la variación si el dato quedó corrido a un cierre anterior (`closed`) o si es de otro día y hoy no es día hábil del activo. Los días hábiles antes de la apertura se sigue viendo la variación del último cierre.
+
+## v269 — Series históricas: índice CAC
+- Nueva serie «Índice CAC» (Indicador CAMARCO de Arquitectura: costo de un edificio tipo en CABA, base dic-2014 = 100), mensual desde enero de 2011, con nivel general, materiales y mano de obra. Vistas: variación mensual (barras), interanual (línea) e índice (escala logarítmica). Resumen: nivel, variación mensual, acumulada en el año, interanual y desde el inicio del rango.
+- `src/api/cac-history.mjs`: base embebida (ene-2011 a oct-2026). `src/api/cac.mjs`: job `cac` (grupo `history`), como mucho cada 6 horas: suma meses nuevos y revisiones chicas desde la API pública de ikiwi.net.ar (`prestamos.ikiwi.net.ar/api/cacs`, con materiales y mano de obra) y toma el nivel general oficial de la página de indicadores de costos de CAMARCO, que prevalece. Las series históricas completas de CAMARCO son sólo para socios.
