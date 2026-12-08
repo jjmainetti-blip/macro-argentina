@@ -11,7 +11,7 @@ import { CARDS } from './freshness.mjs';
 import { latestMarketsBody } from './markets.mjs';
 import { agendaEvents } from './calendar-data.mjs';
 import { BUNDLED_SOURCES } from './bundled-history.mjs';
-import { isBusinessDay, closeDay } from './market-days.mjs';
+import { isBusinessDay, isMarketDay, closeDay } from './market-days.mjs';
 import { computeContract } from './contracts-core.mjs';
 import { computeLoan } from './loans-core.mjs';
 import { watchQuotes, catalog, MARKETS as Q_MARKETS } from './quotes.mjs';
@@ -116,9 +116,9 @@ function closeAt(data, k, d) {
   return null;
 }
 export async function recordCloses(env, today = todayAR()) {
-  if (!isBusinessDay(today)) return;
+  if (!Object.keys(ASSETS).some(k => isMarketDay(today, k))) return; // v267: el riesgo país cotiza en feriados argentinos hábiles en EE.UU.
   const L = await freshMarkets(env);
-  const day = {}; for (const k of Object.keys(ASSETS)) { const x = closeDay(L[k]); if (x?.date === today && rawValue(k, x) > 0) day[k] = rawValue(k, x); }
+  const day = {}; for (const k of Object.keys(ASSETS)) { if (!isMarketDay(today, k)) continue; const x = closeDay(L[k], k); if (x?.date === today && rawValue(k, x) > 0) day[k] = rawValue(k, x); }
   if (!Object.keys(day).length) return;
   const closes = (await kvGet(env, 'mkt:closes')) || {}; closes[today] = { ...(closes[today] || {}), ...day };
   for (const d of Object.keys(closes).sort().slice(0, -60)) delete closes[d];
@@ -137,7 +137,7 @@ export function buildDigest(env, kind, prefs, data, today, extra = {}) {
   if (mk.length) {
     const rows = [], tl = [];
     for (const k of mk) {
-      const x = closeDay(data.markets[k]); if (!x || !(rawValue(k, x) > 0)) continue;
+      const x = closeDay(data.markets[k], k); if (!x || !(rawValue(k, x) > 0)) continue;
       const v = rawValue(k, x), d = Number(x.changePct);
       let w = null; if (weekly) { const c = closeAt(data, k, addDays(x.date, -7)); if (c) w = (v / c.value - 1) * 100; }
       const chg = weekly ? `${pctS(w)} semana · ${pctS(d)} día` : pctS(d);
@@ -264,7 +264,7 @@ export async function runDigests(env, slot, { today = todayAR(), only = null, ki
 // Alertas: después de cada actualización de mercados, en días hábiles entre las 10:30 y las 18:00.
 export async function checkAlerts(env, now = new Date()) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(now), hm = localHM(now);
-  if (!isBusinessDay(today) || hm < 10 * 60 + 30 || hm > 18 * 60) return { skipped: true };
+  if (!Object.keys(ASSETS).some(k => isMarketDay(today, k)) || hm < 10 * 60 + 30 || hm > 18 * 60) return { skipped: true }; // v267
   const subs = await readSubs(env);
   const anyOn = Object.values(subs).some(p => p.alerts?.some(a => a.on)); if (!anyOn) return { skipped: 'sin alertas' };
   const L = await freshMarkets(env);
@@ -272,7 +272,8 @@ export async function checkAlerts(env, now = new Date()) {
   for (const [email, p] of Object.entries(subs)) {
     for (const a of p.alerts || []) {
       if (!a.on) continue;
-      const x = closeDay(L[a.asset]); if (!x || x.date !== today) continue;
+      if (!isMarketDay(today, a.asset)) continue;
+      const x = closeDay(L[a.asset], a.asset); if (!x || x.date !== today) continue;
       const chg = Number(x.changePct); if (!Number.isFinite(chg) || chg === 0) continue;
       if ((a.dir === 'up' && chg < 0) || (a.dir === 'down' && chg > 0)) continue;
       const level = Math.floor(Math.abs(chg) / a.pct + 1e-9); if (level < 1) continue;

@@ -306,7 +306,7 @@ export default async(request=null,ctx=null,env=null,opts={})=>{
   try{const r=await env?.MACRO_STORE?.getWithMetadata?.(KV_KEY);if(r?.value){prev=JSON.parse(r.value);prevAt=r.metadata?.savedAt||0;if(!opts.force&&Date.now()-prevAt<60000){MEMO={at:prevAt,body:r.value};return json(r.value,'kv');}}}catch{}
   const [a,b,c,d,e,f]=await Promise.allSettled([merval(),mep(),risk(),bna(),bcraFx(prev?.latest?.bcra,env),ccl()]);
   const val=x=>x.status==='fulfilled'?x.value:null,P=prev?.latest||{};
-  const C=closeDay;const latest={merval:newer(C(val(a)),C(P.merval)),dollar:newer(C(val(b)),C(P.dollar)),risk:newer(C(val(c)),C(P.risk)),bna:newer(C(val(d)),C(P.bna)),bcra:newer(val(e),P.bcra),ccl:newer(C(val(f)),C(P.ccl))};
+  const C=closeDay;const latest={merval:newer(C(val(a)),C(P.merval)),dollar:newer(C(val(b)),C(P.dollar)),risk:newer(C(val(c),'risk'),C(P.risk,'risk'))/* v267: calendario de EE.UU. */,bna:newer(C(val(d)),C(P.bna)),bcra:newer(val(e),P.bcra),ccl:newer(C(val(f)),C(P.ccl))};
   // v204 · Serie intradiaria del día (Merval, MEP, riesgo país, BNA): cada actualización agrega un punto si el dato
   // es de hoy. Viaja en el mismo registro de KV (sin escrituras extra). Resolución: ~1 min con visitas, 5 min por cron.
   const today=isoDateAR(),nowIso=new Date().toISOString();

@@ -915,10 +915,11 @@ function paintMarketsPill(ok){const el=document.getElementById('marketsPill');if
 // v163: sin rueda los fines de semana y feriados — el dato se fecha en el último día hábil (mismo criterio que el Worker).
 const MKT_FIXED=['01-01','03-24','04-02','05-01','05-25','06-20','07-09','12-08','12-25'],MKT_MOVABLE=new Set(['2025-03-03','2025-03-04','2025-04-18','2025-05-02','2025-06-16','2025-08-15','2025-08-17','2025-11-21','2025-11-24','2026-02-16','2026-02-17','2026-03-23','2026-04-03','2026-06-15','2026-07-10','2026-08-17','2026-10-12','2026-11-23','2026-12-07']);
 const mktBizDay=d=>{const w=new Date(d+'T12:00:00Z').getUTCDay();return w!==0&&w!==6&&!MKT_FIXED.includes(d.slice(5))&&!MKT_MOVABLE.has(d);};
-const mktClose=x=>{const d=String(x?.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return x;const t=new Date(d+'T12:00:00Z');for(let i=0;i<15&&!mktBizDay(t.toISOString().slice(0,10));i++)t.setUTCDate(t.getUTCDate()-1);const c=t.toISOString().slice(0,10);return c===d?x:{...x,date:c,closed:true};};
+// v267: el riesgo país cotiza con el calendario de EE.UU. (lo resuelve el Worker); acá sólo se corren los fines de semana.
+const mktClose=(x,asset)=>{const d=String(x?.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return x;const t=new Date(d+'T12:00:00Z');const biz=asset==='risk'?(q=>{const w=new Date(q+'T12:00:00Z').getUTCDay();return w!==0&&w!==6;}):mktBizDay;for(let i=0;i<15&&!biz(t.toISOString().slice(0,10));i++)t.setUTCDate(t.getUTCDate()-1);const c=t.toISOString().slice(0,10);return c===d?x:{...x,date:c,closed:true};};
 let marketsShown={};
 const mktNewer=(n,p)=>{if(!n)return p||null;if(!p)return n;const dn=String(n.date||'').slice(0,10),dp=String(p.date||'').slice(0,10);if(dn!==dp)return dn>dp?n:p;return String(n.updatedAt||'')>=String(p.updatedAt||'')?n:p;};
-function showMarkets(L){if(!L)return;const m={};for(const k of ['merval','dollar','ccl','risk','bna','bcra'])m[k]=k==='bcra'?mktNewer(L[k],marketsShown[k]):mktNewer(mktClose(L[k]),mktClose(marketsShown[k]));marketsShown=m;paintMarkets(m);}
+function showMarkets(L){if(!L)return;const m={};for(const k of ['merval','dollar','ccl','risk','bna','bcra'])m[k]=k==='bcra'?mktNewer(L[k],marketsShown[k]):mktNewer(mktClose(L[k],k),mktClose(marketsShown[k],k));marketsShown=m;paintMarkets(m);}
 async function loadMarketsFast(){
   if(marketsInFlight)return;marketsInFlight=true;
   if(!marketsFastLoaded){try{showMarkets(window.__MARKETS__?.latest);const cached=JSON.parse(localStorage.getItem('macroMarketsSnapshot')||'null');if(cached?.latest)showMarkets(cached.latest);}catch{}}

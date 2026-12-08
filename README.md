@@ -955,3 +955,9 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 
 ## v266 — ICG: mismo formato que el riesgo país
 - El gráfico histórico del Índice de Confianza en el Gobierno (modal de la tarjeta ICG) usa `RISK_PRESIDENTS` y `RISK_PARTIES` (fechas exactas de asunción, fotos de todos los presidentes con aro del color del partido y etiqueta del partido) y colorea la línea y el área según la fuerza política que gobernaba cada mes (`partyColors: true` en la serie). El ICC conserva el formato anterior.
+
+## v267 — Riesgo país en feriados argentinos hábiles en EE.UU.
+- El riesgo país (EMBI de JP Morgan) se calcula con bonos que operan en Nueva York, así que hay dato en los feriados argentinos que son hábiles en EE.UU. (p. ej., 7 y 8 de diciembre de 2026). Hasta ahora `closeDay` usaba el calendario argentino para todos los activos y fechaba el dato de hoy como «Cierre 04/12/2026».
+- `market-days.mjs`: calendario del mercado de bonos de EE.UU. calculado por año (`isUsBondDay`: Año Nuevo, MLK, Presidents' Day, Viernes Santo, Memorial Day, Juneteenth, 4 de julio, Labor Day, Columbus Day, Veterans Day, Acción de Gracias y Navidad, con su día observado), `isMarketDay(d, asset)`, `lastMarketDay(d, asset)` y `closeDay(x, asset)`: el riesgo país usa el calendario de EE.UU.; Merval, dólares y BNA siguen con el argentino.
+- `/api/markets`, la portada pre-renderizada, el gráfico intradiario y la app usan el calendario del activo. Los feriados de EE.UU. con rueda en Argentina (p. ej., Acción de Gracias) el riesgo país queda como cierre del día hábil anterior.
+- Alertas y registro de cierres (`digest.mjs`): corren si algún activo tiene rueda ese día, y cada alerta sólo se evalúa en los días hábiles de su activo. Hoy, por ejemplo, se activan las del riesgo país y no las del Merval o el dólar.

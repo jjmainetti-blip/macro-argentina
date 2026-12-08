@@ -5,8 +5,8 @@ const TZ = 'America/Argentina/Buenos_Aires';
 const fmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
 const fmt0 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 
-function stamp(x) {
-  x = closeDay(x); const d = String(x?.date || '').slice(0, 10); if (!d) return '';
+function stamp(x, asset) {
+  x = closeDay(x, asset); const d = String(x?.date || '').slice(0, 10); if (!d) return '';
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
   if (d === today) {
     let hm = '';
@@ -45,7 +45,7 @@ export function marketsView(L) {
   if (L.merval?.value) put('heroMerval', L.merval, `${fmt0.format(L.merval.value)} pts`, false);
   if (L.dollar?.value) put('heroDollar', L.dollar, `$ ${fmt.format(L.dollar.value)}`, true);
   if (L.ccl?.value) put('heroCcl', L.ccl, `$ ${fmt.format(L.ccl.value)}`, true); // v258
-  if (L.risk?.value) put('heroRisk', L.risk, `${fmt.format(L.risk.value)} pb`, true);
+  if (L.risk?.value) put('heroRisk', L.risk, `${fmt.format(L.risk.value)} pb`, true, stamp(L.risk, 'risk')); // v267
   if (L.bna?.sell) put('heroBna', L.bna, `$ ${fmt.format(L.bna.sell)} venta`, true, `${stamp(L.bna)} · compra $ ${fmt.format(L.bna.buy)}`);
   if (L.bcra && Number.isFinite(Number(L.bcra.value))) { const b = bcraView(L.bcra); v.heroBcra = { text: b.value }; v.heroBcraChange = { text: b.change, cls: b.cls }; v.heroBcraDate = { text: b.date }; }
   return v;
