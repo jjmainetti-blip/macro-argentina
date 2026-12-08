@@ -890,7 +890,9 @@ function releaseFromGrid(){
 let marketsFastLoaded=false;
 function paintMarkets(L){
   if(!L)return;
-  const marketChange=(id,x,inverse=false)=>{const el=document.getElementById(id);if(!el)return;const c=x?.changePct;if(c==null||!Number.isFinite(Number(c))){el.textContent='—';el.className='market-change neutral';return;}const n=Number(c),good=inverse?n<0:n>0;el.textContent=`${n>0?'↑':n<0?'↓':'→'} ${n>0?'+':''}${fmt.format(n)}%`;el.className='market-change '+(n===0?'neutral':good?'positive':'negative');};
+  const marketChange=(id,x,inverse=false)=>{const el=document.getElementById(id);if(!el)return;
+    // v268: sin rueda hoy (fin de semana o feriado del activo) no se muestra variación, ni siquiera 0%.
+    if(mktNoSession(x,/Risk/.test(id)?'risk':'')){el.textContent='\u00a0';el.className='market-change neutral';el.title='Hoy no hay rueda';return;}el.title='';const c=x?.changePct;if(c==null||!Number.isFinite(Number(c))){el.textContent='—';el.className='market-change neutral';return;}const n=Number(c),good=inverse?n<0:n>0;el.textContent=`${n>0?'↑':n<0?'↓':'→'} ${n>0?'+':''}${fmt.format(n)}%`;el.className='market-change '+(n===0?'neutral':good?'positive':'negative');};
   // v120: sello de tiempo claro — "Hoy · 17:58" si el dato es de la rueda de hoy; si no, "Cierre 29/09/2026".
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date());
   const stamp=x=>{const d=String(x?.date||'').slice(0,10);if(!d)return '';const [yy,mm,dd]=d.split('-');
@@ -917,6 +919,8 @@ const MKT_FIXED=['01-01','03-24','04-02','05-01','05-25','06-20','07-09','12-08'
 const mktBizDay=d=>{const w=new Date(d+'T12:00:00Z').getUTCDay();return w!==0&&w!==6&&!MKT_FIXED.includes(d.slice(5))&&!MKT_MOVABLE.has(d);};
 // v267: el riesgo país cotiza con el calendario de EE.UU. (lo resuelve el Worker); acá sólo se corren los fines de semana.
 const mktClose=(x,asset)=>{const d=String(x?.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return x;const t=new Date(d+'T12:00:00Z');const biz=asset==='risk'?(q=>{const w=new Date(q+'T12:00:00Z').getUTCDay();return w!==0&&w!==6;}):mktBizDay;for(let i=0;i<15&&!biz(t.toISOString().slice(0,10));i++)t.setUTCDate(t.getUTCDate()-1);const c=t.toISOString().slice(0,10);return c===d?x:{...x,date:c,closed:true};};
+const mktTodayAR=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date());
+const mktNoSession=(x,asset)=>{if(!x)return false;if(x.closed)return true;const d=String(x.date||'').slice(0,10),t=mktTodayAR();if(!d||d===t)return false;const w=new Date(t+'T12:00:00Z').getUTCDay();return asset==='risk'?(w===0||w===6):!mktBizDay(t);};
 let marketsShown={};
 const mktNewer=(n,p)=>{if(!n)return p||null;if(!p)return n;const dn=String(n.date||'').slice(0,10),dp=String(p.date||'').slice(0,10);if(dn!==dp)return dn>dp?n:p;return String(n.updatedAt||'')>=String(p.updatedAt||'')?n:p;};
 function showMarkets(L){if(!L)return;const m={};for(const k of ['merval','dollar','ccl','risk','bna','bcra'])m[k]=k==='bcra'?mktNewer(L[k],marketsShown[k]):mktNewer(mktClose(L[k],k),mktClose(marketsShown[k],k));marketsShown=m;paintMarkets(m);}

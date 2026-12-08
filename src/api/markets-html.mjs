@@ -1,6 +1,6 @@
 // v133 · La portada sale del Worker con los últimos valores de "Mercados ahora" ya escritos en el HTML
 // (último dato guardado en KV), para que al abrir el sitio nunca se vean valores viejos mientras carga /api/markets.
-import { closeDay } from './market-days.mjs';
+import { closeDay, isMarketDay } from './market-days.mjs';
 const TZ = 'America/Argentina/Buenos_Aires';
 const fmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
 const fmt0 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
@@ -16,7 +16,10 @@ function stamp(x, asset) {
   const [yy, mm, dd] = d.split('-');
   return `Cierre ${dd}/${mm}/${yy}${x.source ? ` · ${x.source}` : ''}`;
 }
-function change(x, inverse) {
+function change(x, inverse, asset) {
+  // v268: sin rueda hoy para el activo (fin de semana o feriado) no se muestra variación, ni siquiera 0%.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+  if (x && (closeDay(x, asset)?.closed || (String(x.date || '').slice(0, 10) !== today && !isMarketDay(today, asset)))) return { text: '\u00a0', cls: 'market-change neutral' };
   const c = x?.changePct;
   if (c == null || !Number.isFinite(Number(c))) return { text: '—', cls: 'market-change neutral' };
   const n = Number(c), good = inverse ? n < 0 : n > 0;
@@ -39,7 +42,7 @@ export function marketsView(L) {
   const v = {};
   if (!L) return v;
   const put = (key, x, value, inverse, date = stamp(x)) => {
-    const c = change(x, inverse);
+    const c = change(x, inverse, key === 'heroRisk' ? 'risk' : '');
     v[key] = { text: value }; v[key + 'Change'] = { text: c.text, cls: c.cls }; v[key + 'Date'] = { text: date };
   };
   if (L.merval?.value) put('heroMerval', L.merval, `${fmt0.format(L.merval.value)} pts`, false);
