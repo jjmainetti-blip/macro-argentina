@@ -444,3 +444,6 @@ body.modal-open{overflow:hidden}
 .forecast.featured .rem-delta.good{background:rgba(46,204,128,.16);color:#7ee2ad}
 .forecast.featured .rem-delta.bad{background:rgba(255,99,99,.16);color:#ff9d9d}
 .forecast.featured .rem-delta.flat{background:rgba(255,255,255,.1);color:#c6d4e4}
+
+/* v271 · Leyenda de contexto del último dato en las tarjetas de Pulso económico */
+.kpi .kpi-context{display:block;margin:6px 0 4px;font-size:11.5px;line-height:1.38;color:#475569;font-style:normal;font-weight:500}

@@ -5,6 +5,7 @@
 // (cardPublication: fecha de la fuente, o el día en que el sitio detectó el período nuevo, o el día habitual).
 import { CARDS, AGENCY, periodEndYm } from './freshness.mjs';
 import { cardPublication } from '../../public/releases.js';
+import { cardContext } from '../../public/card-context.js'; // v271
 
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const f1 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -59,7 +60,8 @@ export function cardSummaries(S = {}, seen = {}) {
     let value = ''; try { value = VALUE[c.key]?.(S, p) || ''; } catch { }
     if (!value) continue;
     const title = `${c.title} · ${AGENCY[c.key] || ''}`.replace(/ · $/, '');
-    out.push({ key: c.key, title, period: p, releaseDate: pub.date, basis: pub.basis, value: `${value} (${periodLabel(p)})`, displayDate: `${pub.basis === 'habitual' ? 'Período' : `Publicado ${dayLabel(pub.date)} · período`} ${periodLabel(p)}` });
+    let context = []; try { context = cardContext(c.key, S, p); } catch { } // v271: «el más bajo en 15 meses», rachas, etc.
+    out.push({ key: c.key, title, period: p, releaseDate: pub.date, basis: pub.basis, value: `${value} (${periodLabel(p)})`, context, displayDate: `${pub.basis === 'habitual' ? 'Período' : `Publicado ${dayLabel(pub.date)} · período`} ${periodLabel(p)}` });
   }
   return out.sort((a, b) => String(b.releaseDate).localeCompare(String(a.releaseDate)));
 }

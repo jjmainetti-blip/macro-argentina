@@ -1784,14 +1784,16 @@ function renderSemaforo(){
   if(!box.dataset.wired){box.dataset.wired='1';const show=e=>{const d=e.target.closest?.('.sem-dot');if(!d)return;const out=document.getElementById('semDetail');if(out)out.textContent=d.getAttribute('title')||'';box.querySelectorAll('.sem-dot.sel').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');};
     box.addEventListener('click',show);box.addEventListener('focusin',show);box.addEventListener('mouseover',show);}
 }
-function renderKpiCards(){
+function renderKpiCards(){if(typeof kpiSourceCache==='undefined')return;
   document.querySelectorAll('.kpi[data-kpi]').forEach((c,i)=>{if(c.dataset.order===undefined)c.dataset.order=String(i);const k=c.dataset.kpi;if(!kpiInitial[k])kpiInitial[k]={period:c.querySelector('[data-period]')?.textContent||'',detail:c.querySelector('[data-detail]')?.textContent||''};
     if(!c.dataset.ym){const ym=ymFromSpanishPeriod(kpiInitial[k].period);const sem=kpiInitial[k].period.match(/([12])S\s*(20\d{2})/);c.dataset.ym=ym||(sem?`${sem[2]}-${sem[1]==='1'?'06':'12'}`:'');}});
   let C={};try{C=computeKpiCards();}catch(e){console.warn('kpi cards',e);}
   for(const [key,x] of Object.entries(C)){const card=document.querySelector(`.kpi[data-kpi="${key}"]`);if(!card)continue;
     try{if(key==='fiscal'){setFiscalKpi(x.fiscal);card.querySelectorAll('[data-fiscal-primary-yoy],[data-fiscal-financial-yoy]').forEach(el=>el.classList.remove('tone-up','tone-down','tone-flat'));}else{setKpi(key,x.value,x.period,x.detail);for(const s of ['[data-value]','[data-detail]'])card.querySelector(s)?.classList.remove('tone-up','tone-down','tone-flat','down');}
       card.dataset.ym=x.ym;setKpiSignal(card,x.signal,x.why);
-      const pub=window.MacroReleases?.cardPublication?.(key,x.ym,kpiSourceCache||{},window.__CARD_PUB__||{});if(pub){card.dataset.pub=pub.date;card.dataset.pubBasis=pub.basis;}}catch(e){console.warn('kpi',key,e);}}
+      const pub=window.MacroReleases?.cardPublication?.(key,x.ym,kpiSourceCache||{},window.__CARD_PUB__||{});if(pub){card.dataset.pub=pub.date;card.dataset.pubBasis=pub.basis;}}catch(e){console.warn('kpi',key,e);}
+    // v271: leyenda de contexto del último dato («el más bajo en 15 meses», «acumula 3 subas consecutivas»…).
+    try{const t=window.MacroCardContext?.cardContextText?.(key,kpiSourceCache||{},/^\d{4}-\d{2}$/.test(x.ym||'')?x.ym:null);let el=card.querySelector('.kpi-context');if(t){if(!el){el=document.createElement('p');el.className='kpi-context';(card.querySelector('[data-detail]')||card.querySelector('[data-period]'))?.after(el);}el.textContent=t;}else el?.remove();}catch(e){console.warn('contexto',key,e);}}
   sortKpiGrid();
   try{renderSemaforo();}catch(e){console.warn('semaforo',e);}
   try{renderNowcast();}catch(e){console.warn('anticipo EMAE',e);}
