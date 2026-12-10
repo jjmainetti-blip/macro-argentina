@@ -129,11 +129,33 @@ async function ipcbaReport(period) {
 }
 async function ipcbaReportFetch(period) {
   const [y, m] = period.split('-').map(Number), mes = MES_SLUG[m - 1];
-  const page = `https://www.estadisticaciudad.gob.ar/eyc/publicaciones/ipcba-ciudad-de-buenos-aires-${mes}-de-${y}/`;
-  let r; try { r = await fetchWithTimeout(page, {}, 30000); } catch (e) { if (/^404 /.test(String(e?.message))) return null; throw new Error(`página: ${e?.message || e}`); }
-  const html = await r.text();
-  const pdf = (html.match(/https?:\/\/www\.estadisticaciudad\.gob\.ar\/eyc\/wp-content\/uploads\/\d{4}\/\d{2}\/ir_\d{4}_\d+\.pdf/) || [])[0];
-  if (!pdf) throw new Error('página sin enlace al PDF');
+  // v270 · En dic-2026 IDECBA cambió el título y la dirección del informe («IPCBA. Índice de Precios al Consumidor.
+  // Noviembre de 2026», …/ipcba-indice-de-precios-al-consumidor-noviembre-de-2026/) y la dirección vieja dejó de
+  // responder. Ahora se busca la publicación por la API de WordPress del sitio y el PDF entre sus adjuntos; las páginas
+  // HTML (nombre nuevo y viejo) quedan como respaldo.
+  const site = 'https://www.estadisticaciudad.gob.ar/eyc';
+  const isPdf = u => /\/wp-content\/uploads\/\d{4}\/\d{2}\/ir_\d{4}_\d+\.pdf$/i.test(u || '');
+  let pdf = null, restErr = null;
+  try {
+    const r = await fetchWithTimeout(`${site}/wp-json/wp/v2/publicacion?search=${encodeURIComponent(`IPCBA ${mes} de ${y}`)}&_fields=id,slug,title&per_page=10`, {}, 15000);
+    const list = await r.json();
+    const want = new RegExp(`${mes}[\\s-]+de[\\s-]+${y}`, 'i');
+    const hit = (Array.isArray(list) ? list : []).find(p => /ipcba/i.test(`${p?.slug} ${p?.title?.rendered}`) && (want.test(p?.title?.rendered || '') || want.test(p?.slug || '')) && !/incidencia|precios medios|aperturas|canasta/i.test(p?.title?.rendered || ''));
+    if (!hit) return null; // todavía no se publicó
+    const mr = await fetchWithTimeout(`${site}/wp-json/wp/v2/media?parent=${hit.id}&_fields=source_url,mime_type&per_page=20`, {}, 15000);
+    const media = await mr.json();
+    pdf = (Array.isArray(media) ? media : []).map(x => x?.source_url).find(isPdf) || null;
+    if (!pdf) restErr = 'publicación sin PDF adjunto';
+  } catch (e) { restErr = `API: ${e?.message || e}`; }
+  if (!pdf) {
+    for (const slug of [`ipcba-indice-de-precios-al-consumidor-${mes}-de-${y}`, `ipcba-ciudad-de-buenos-aires-${mes}-de-${y}`]) {
+      let r; try { r = await fetchWithTimeout(`${site}/publicaciones/${slug}/`, {}, 20000); } catch (e) { if (/^404 /.test(String(e?.message))) continue; restErr = `${restErr ? restErr + ' · ' : ''}página: ${e?.message || e}`; continue; }
+      const html = await r.text();
+      pdf = (html.match(/https?:\/\/www\.estadisticaciudad\.gob\.ar\/eyc\/wp-content\/uploads\/\d{4}\/\d{2}\/ir_\d{4}_\d+\.pdf/) || [])[0] || null;
+      if (pdf) break;
+    }
+    if (!pdf) { if (restErr) throw new Error(restErr); return null; }
+  }
   let pr; try { pr = await fetchWithTimeout(pdf, {}, 40000); } catch (e) { throw new Error(`PDF: ${e?.message || e}`); }
   const { pdfText } = await import('./pdf-text.mjs');
   const x = parseIpcbaReport(await pdfText(await pr.arrayBuffer(), 400), mes); if (!x) throw new Error('no se encontró la variación mensual en el PDF');
