@@ -336,11 +336,8 @@ export function releaseMail(env, items, token) {
   const one = items.length === 1, first = items[0];
   const desc = r => { const [name, agency] = String(r.title).split(' · '); return agency ? `${name} (${agency})` : name; };
   const list = items.map(desc), joined = list.length > 1 ? `${list.slice(0, -1).join(', ')} y ${list.at(-1)}` : list[0];
-  // v271: el asunto lleva también la leyenda de contexto del dato («es la más baja en 15 meses», «acumula 3 subas…»).
-  const ctx = r => (r.context || []).map((c, i) => i ? c.charAt(0).toLowerCase() + c.slice(1) : c).join('; ');
-  const subject = one
-    ? `Nuevo Macrodato publicado: ${joined}${ctx(first) ? ` — ${ctx(first)}` : ''}`
-    : `Nuevos Macrodatos publicados: ${items.map(r => ctx(r) ? `${desc(r)} — ${ctx(r)}` : desc(r)).join(' · ')}`;
+  // v272: la leyenda de contexto («es la más baja en 15 meses», «acumula 3 subas…») va sólo en el cuerpo; el asunto queda corto.
+  const subject = `Nuevo Macrodato publicado: ${joined}`;
   const rows = items.map(r => row(desc(r), esc(r.value)) + (r.context?.length ? `<tr><td colspan="2" style="padding:2px 0 12px;color:#334155;font-size:13px;line-height:1.45;border-bottom:1px solid #edf2f7">${r.context.map(c => esc(c)).join('. ')}.</td></tr>` : ''));
   const footer = `Recibís este aviso porque lo activaste en tu cuenta. <a href="${site(env)}/#cuenta" style="color:#0b5bd3;text-decoration:none">Elegir indicadores</a> · <a href="${site(env)}/#baja=${token}" style="color:#0b5bd3;text-decoration:none">Dejar de recibir</a>`;
   return {
