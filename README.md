@@ -991,3 +991,8 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 ## v274 · Merval: Rava con agente de navegador y diagnóstico
 - Tras desplegar v273 la serie seguía en el 2/12: el respaldo de Rava no agregaba filas. `get()` ahora pide `rava.com` con un agente de navegador (como ya hacía con los sitios oficiales); con el agente «Macrodatos/1.0» Rava no entregaba la tabla.
 - El snapshot del grupo `markets` incluye `financialHistorical.mervalCheck` ({ok, rows, last, added, usd} o {ok:false, error}) para ver de un vistazo si el respaldo funcionó.
+
+## v275 · Inflación interanual
+- Series históricas → Inflación: nuevo botón «Interanual» (junto a Anual y Mensual). Variación del índice de cada mes contra el mismo mes del año anterior (12 meses previos), con la misma cadena de IPC (INDEC / San Luis / INDEC) que el resto de las vistas.
+- Con «Con expectativas REM» se agregan los meses siguientes encadenando las medianas mensuales del último REM.
+- El resumen del período muestra la última interanual, el máximo y el mínimo (en esta vista no tiene sentido «acumulada»).
