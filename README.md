@@ -981,3 +981,9 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 
 ## v272 — Leyendas de contexto sólo en el cuerpo del mail
 - El asunto del aviso de dato nuevo vuelve a ser «Nuevo Macrodato publicado: <indicador (fuente)>». La leyenda de contexto sigue en el cuerpo (fila debajo de cada dato), en el texto plano y en la vista previa del mail.
+
+## v273 · Merval: respaldo de Rava y variación diaria
+- **Causa del corte al 2/12:** zion.ar dio de baja su API pública (`/api/v1/indicators/merval*/history` responde 404 desde el 3/12/2026). El job `financialHistorical` fallaba en silencio y el sitio seguía mostrando el último snapshot.
+- **Respaldo nuevo** (`src/api/macro-data.mjs`, `ravaMervalHistory`): tabla «Cotizaciones históricas» de `rava.com/perfil/MERVAL` (último año, misma base MSCI). Se descartan los feriados (filas con apertura = máximo = mínimo = cierre anterior) y la rueda del día hasta las 17:30. El Merval en USD se calcula como puntos ÷ CCL venta de ArgentinaDatos (último dato de hasta 5 días antes). También corrige el 2/12, que zion había guardado con un valor intradiario (82.039 → 83.528,2).
+- **Variación diaria** (`app.js`, `index.html`): nuevo botón «Variación diaria» en Merval. Barras verdes/rojas con la variación % en pesos respecto de la rueda anterior; el resumen muestra la mayor suba, la mayor baja y las ruedas en alza del período.
+- La serie empalmada ya no incluye sábados ni domingos (el histórico traía un 3/5/2025 erróneo de 87.007 puntos).
