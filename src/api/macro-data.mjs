@@ -39,7 +39,7 @@ async function get(url,type='text'){
   const promise=(async()=>{
     const c=new AbortController(); const t=setTimeout(()=>c.abort(),25000);
     // v118: algunos sitios oficiales (BCRA) rechazan agentes no-navegador; se usa uno estándar.
-    const ua=/bcra\.gob\.ar|argentina\.gob\.ar|indec\.gob\.ar|arca\.gob\.ar|afip\.gob\.ar/.test(url)?'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36':'Macrodatos/1.0 (+https://macrodatos.ar)';
+    const ua=/bcra\.gob\.ar|argentina\.gob\.ar|indec\.gob\.ar|arca\.gob\.ar|afip\.gob\.ar|rava\.com/.test(url)/* v274: Rava también rechaza agentes no-navegador */?'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36':'Macrodatos/1.0 (+https://macrodatos.ar)';
     try{const r=await fetch(url,{signal:c.signal,headers:{'user-agent':ua,'accept-language':'es-AR,es;q=.9'}});if(!r.ok)throw new Error(`${r.status} ${r.statusText}`);return type==='json'?r.json():type==='buf'?r.arrayBuffer():r.text();}
     finally{clearTimeout(t)}
   })();
@@ -405,7 +405,7 @@ async function financialHistorical(){
   // base MSCI que usaba zion; también corrige el 2/12, que zion guardó con un valor intradiario) y, para el Merval en USD, el CCL de ArgentinaDatos (puntos ÷ CCL venta del día).
   try{
     const rows=ravaMervalHistory(await get('https://www.rava.com/perfil/MERVAL','text'));
-    if(rows.length<20)throw new Error('tabla histórica vacía');
+    if(rows.length<20)throw new Error(`tabla histórica vacía (${rows.length} filas)`);
     const ar=new Date(Date.now()-3*3600e3),todayAR=ar.toISOString().slice(0,10),hm=ar.toISOString().slice(11,16);
     const fresh=rows.filter(r=>r.date>=cutoff&&(r.date<todayAR||(r.date===todayAR&&hm>='17:30')));
     if(fresh.length){
@@ -417,7 +417,8 @@ async function financialHistorical(){
       for(const r of fresh){const y=+r.date.slice(0,4);result.mervalPoints[y]=round(r.close,2);if(result.daily.mervalUsd[r.date]!=null)result.mervalUsdCcl[y]=result.daily.mervalUsd[r.date];}
       result.sources.mervalProvider='Rava Bursátil (cotizaciones históricas) · CCL: ArgentinaDatos';
     }
-  }catch(e){errors.push('Merval (Rava): '+e.message)}
+    result.mervalCheck={ok:true,rows:rows.length,last:rows.at(-1)?.date||null,added:fresh.length,usd:fresh.filter(r=>result.daily.mervalUsd[r.date]!=null).length};
+  }catch(e){errors.push('Merval (Rava): '+e.message);result.mervalCheck={ok:false,error:String(e.message||e)};}/* v274: diagnóstico visible en el snapshot (la lista errors se fusiona y conserva la más larga) */
   try{const j=await get('https://api.argentinadatos.com/v1/cotizaciones/dolares/blue','json');result.freeDollar.nominal=annualLastGeneric(j);/* v201: cierre de año → índice de diciembre (o del último mes del año en curso) */const M=await liveIpcChain(),lastK=Object.keys(M).at(-1);for(const [y,v] of Object.entries(result.freeDollar.nominal)){const k=M[`${y}-12`]?`${y}-12`:(lastK.startsWith(`${y}-`)?lastK:null);if(+y<2011||!k)continue;result.freeDollar.real[y]=round(v*M[lastK]/M[k],2);}result.freeDollar.basePeriod=lastK;if(Object.keys(result.freeDollar.nominal).length<10)throw new Error('cobertura dólar blue insuficiente');}catch(e){errors.push('dólar libre histórico: '+e.message)}
   try{const j=await get('https://api.argentinadatos.com/v1/cotizaciones/dolares/bolsa','json');result.latest.dollar=latestWithChange(j);if(!result.latest.dollar)throw new Error('sin observaciones MEP');}catch(e){errors.push('dólar MEP portada: '+e.message)}
 

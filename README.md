@@ -987,3 +987,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 - **Respaldo nuevo** (`src/api/macro-data.mjs`, `ravaMervalHistory`): tabla «Cotizaciones históricas» de `rava.com/perfil/MERVAL` (último año, misma base MSCI). Se descartan los feriados (filas con apertura = máximo = mínimo = cierre anterior) y la rueda del día hasta las 17:30. El Merval en USD se calcula como puntos ÷ CCL venta de ArgentinaDatos (último dato de hasta 5 días antes). También corrige el 2/12, que zion había guardado con un valor intradiario (82.039 → 83.528,2).
 - **Variación diaria** (`app.js`, `index.html`): nuevo botón «Variación diaria» en Merval. Barras verdes/rojas con la variación % en pesos respecto de la rueda anterior; el resumen muestra la mayor suba, la mayor baja y las ruedas en alza del período.
 - La serie empalmada ya no incluye sábados ni domingos (el histórico traía un 3/5/2025 erróneo de 87.007 puntos).
+
+## v274 · Merval: Rava con agente de navegador y diagnóstico
+- Tras desplegar v273 la serie seguía en el 2/12: el respaldo de Rava no agregaba filas. `get()` ahora pide `rava.com` con un agente de navegador (como ya hacía con los sitios oficiales); con el agente «Macrodatos/1.0» Rava no entregaba la tabla.
+- El snapshot del grupo `markets` incluye `financialHistorical.mervalCheck` ({ok, rows, last, added, usd} o {ok:false, error}) para ver de un vistazo si el respaldo funcionó.
