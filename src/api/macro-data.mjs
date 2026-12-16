@@ -22,7 +22,7 @@ import { equilibraActivity } from './equilibra.mjs';
    Each adapter fails independently. The browser keeps its bundled last-known value
    when a source is temporarily unavailable or changes format. */
 const SERIES_API='https://apis.datos.gob.ar/series/api/series/';
-const IPC_ID='148.3_INIVELNAL_DICI_M_26';
+const IPC_ID='148.3_INIVELNAL_DICI_M_26',IPC_CORE_ID='148.3_INUCLEONAL_DICI_M_19'; // v276: IPC núcleo nacional (dic-2016=100)
 const URLS={
   arca:'https://servicioscf.arca.gob.ar/publico/sitio/contenido/novedad/ver.aspx?id=5938',
   icg:'https://www.utdt.edu/ver_contenido.php?id_contenido=1439&id_item_menu=2964',
@@ -565,7 +565,7 @@ async function exchangeHistorical(){
 // v172 · IPC: fuente principal el CSV oficial de INDEC (serie_ipc_divisiones.csv, se actualiza el día de la
 // publicación a las 16 h); respaldo Datos Argentina (que suele tardar días y a veces viene con huecos) y la línea de
 // base local. Se combinan por mes (INDEC > Datos Argentina > respaldo) y las variaciones salen siempre del índice.
-export function parseIndecIpcCsv(text){
+export function parseIndecIpcCsv(text,want='general'){
   const lines=String(text||'').replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());if(lines.length<3)return [];
   const delim=(lines[0].match(/;/g)||[]).length>=(lines[0].match(/,/g)||[]).length?';':',';
   const split=l=>l.split(delim).map(x=>x.trim().replace(/^"|"$/g,''));
@@ -577,13 +577,15 @@ export function parseIndecIpcCsv(text){
   const out={};
   for(const l of lines.slice(1)){const c=split(l);
     const reg=cReg>=0?c[cReg]:'Nacional';if(!/nacional/i.test(reg))continue;
-    const general=(cCod>=0&&c[cCod]==='0')||(cDesc>=0&&/nivel general/i.test(c[cDesc]));if(!general)continue;
+    /* v276: want='core' toma la categoría «Núcleo» (Codigo=Núcleo, Clasificador=Categorias) del mismo CSV */
+    const general=want==='core'?((cCod>=0&&/^n[uú]cleo$/i.test(c[cCod]))||(cDesc>=0&&/^n[uú]cleo$/i.test(c[cDesc]))):((cCod>=0&&c[cCod]==='0')||(cDesc>=0&&/nivel general/i.test(c[cDesc])));if(!general)continue;
     const per=String(c[cPer]||'').replace(/\D/g,'');if(!/^\d{6}$/.test(per))continue;
     const v=num(c[cIdx]);if(v&&v>0)out[`${per.slice(0,4)}-${per.slice(4,6)}`]=v;}
   return Object.keys(out).sort().map(date=>({date,index:out[date]}));
 }
 async function ipc(){
-  const byDate=new Map(),errors=[];let source=[],publishedAt=null;
+  const byDate=new Map(),core=new Map(),errors=[];let source=[],publishedAt=null;
+  try{const raw=await get(`${SERIES_API}?ids=${encodeURIComponent(IPC_CORE_ID)}&limit=1000&format=json`,'json');for(const r of raw.data||[])if(Number(r[1])>0){const d=String(r[0]).slice(0,7);core.set(d,{date:d,index:Number(r[1])});}}catch(e){errors.push(`Núcleo (Datos Argentina): ${String(e?.message||e).slice(0,80)}`);}
   for(const r of BUNDLED_SOURCES.ipc?.monthly||[])if(Number(r.index)>0)byDate.set(String(r.date).slice(0,7),{date:String(r.date).slice(0,7),index:Number(r.index)});
   try{const raw=await get(`${SERIES_API}?ids=${encodeURIComponent(IPC_ID)}&limit=1000&format=json`,'json');
     for(const r of raw.data||[])if(r[1]!=null&&Number(r[1])>0){const d=String(r[0]).slice(0,7);byDate.set(d,{date:d,index:Number(r[1])});}source.push('Datos Argentina');}
@@ -594,6 +596,7 @@ async function ipc(){
       const buf=await r.arrayBuffer();let text=new TextDecoder('utf-8').decode(buf);if(text.includes('�'))text=new TextDecoder('latin1').decode(buf);
       const rows=parseIndecIpcCsv(text);if(rows.length<24)throw new Error('CSV sin la serie nacional');
       for(const x of rows)byDate.set(x.date,x);source.push('INDEC (CSV oficial)');
+      for(const x of parseIndecIpcCsv(text,'core'))core.set(x.date,x);
       const lm=r.headers.get('last-modified');if(lm&&!Number.isNaN(Date.parse(lm)))publishedAt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date(lm));
     }finally{clearTimeout(tm);}}
   catch(e){errors.push(`INDEC: ${String(e?.message||e).slice(0,80)}`);}
@@ -610,7 +613,7 @@ async function ipc(){
   const year=last.date.slice(0,4),decPrev=byD[`${Number(year)-1}-12`];
   // Fecha de publicación: la del calendario oficial del período si el CSV no la informa.
   if(!publishedAt||publishedAt.slice(0,7)<=last.date){const lbl=`${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][Number(last.date.slice(5))-1]} ${year}`;const ev=EVENTS.find(e=>/precios al consumidor/i.test(e.title)&&String(e.period).toLowerCase()===lbl);if(ev)publishedAt=ev.date;}
-  return {status:'ok',source:`INDEC — IPC Nacional (${source.join(' + ')||'respaldo local'})`,sourceUrl:'https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31',updated:last.date,publishedAt,latest:{date:last.date,value:monthly.at(-1).value,yoy:prevYear?round(pct(last.index,prevYear),1):null,ytd:decPrev?round(pct(last.index,decPrev),1):null},monthly,displayMonthly:monthly.slice(-7),...(indecApi?{indecApi}:{}),...(errors.length?{fetchErrors:errors}:{})};
+  return {status:'ok',source:`INDEC — IPC Nacional (${source.join(' + ')||'respaldo local'})`,sourceUrl:'https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31',updated:last.date,publishedAt,latest:{date:last.date,value:monthly.at(-1).value,yoy:prevYear?round(pct(last.index,prevYear),1):null,ytd:decPrev?round(pct(last.index,decPrev),1):null},monthly,displayMonthly:monthly.slice(-7),core:[...core.values()].sort((a,b)=>a.date.localeCompare(b.date)),...(indecApi?{indecApi}:{}),...(errors.length?{fetchErrors:errors}:{})};
 }
 const ARCA_MONTHS={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
 export function parseArcaRelease(text,now=new Date()){

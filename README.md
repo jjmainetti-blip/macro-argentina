@@ -996,3 +996,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 - Series históricas → Inflación: nuevo botón «Interanual» (junto a Anual y Mensual). Variación del índice de cada mes contra el mismo mes del año anterior (12 meses previos), con la misma cadena de IPC (INDEC / San Luis / INDEC) que el resto de las vistas.
 - Con «Con expectativas REM» se agregan los meses siguientes encadenando las medianas mensuales del último REM.
 - El resumen del período muestra la última interanual, el máximo y el mínimo (en esta vista no tiene sentido «acumulada»).
+
+## v276 · Inflación núcleo
+- **Datos (`src/api/macro-data.mjs`, job `ipc`):** el snapshot de IPC suma `core` ([{date, index}], dic-2016=100). Se toma la fila «Núcleo» (Clasificador «Categorias», región Nacional) del mismo CSV oficial que ya se descargaba (`serie_ipc_divisiones.csv`, sale el día de la publicación) y, como respaldo, la serie 148.3_INUCLEONAL_DICI_M_19 de Datos Argentina. `parseIndecIpcCsv(text, 'core')` lee esa fila.
+- **Gráfico (`app.js`, `index.html`):** en Series históricas → Inflación, nuevo selector «Nivel general / Núcleo / General y núcleo», que funciona con Anual (punta a punta o promedio), Mensual e Interanual. «Núcleo» muestra sólo la núcleo (desde 2017); «General y núcleo» dibuja la núcleo como línea naranja sobre las barras del nivel general. Las expectativas del REM siguen aplicándose sólo al nivel general.
