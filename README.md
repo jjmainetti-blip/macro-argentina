@@ -1008,3 +1008,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 
 ## v278 · Merval: reemplazo del registro mal fechado
 - El arreglo de v277 no pisaba el registro guardado a la mañana porque comparaba valores exactos: la fuente vieja redondeaba (89.235) y la tabla de Rava trae decimales (89.235,10). Ahora se compara con una tolerancia de 0,2% y sólo cuando el dato nuevo es de una fecha anterior al guardado.
+
+## v279 · Merval antes de la apertura: sin variación
+- Antes de la apertura el último dato del Merval es el cierre de la rueda anterior. Ahora ese cierre es también el «cierre anterior» (`previous = value`) y no se informa variación (`changePct: null`; la de la rueda anterior queda en `lastSessionChangePct`). Así la tarjeta muestra 89.235 pts sin «+2,5%», y el gráfico del día marca el cierre anterior en 89.235.
+- Regla general en la tarjeta «Mercados ahora» (`app.js` `mktNoSession` y `markets-html.mjs`): si el último dato de un activo no es de hoy, no se muestra variación (antes sólo se aplicaba en fines de semana y feriados).

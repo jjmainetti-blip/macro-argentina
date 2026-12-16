@@ -19,7 +19,7 @@ function stamp(x, asset) {
 function change(x, inverse, asset) {
   // v268: sin rueda hoy para el activo (fin de semana o feriado) no se muestra variación, ni siquiera 0%.
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
-  if (x && (closeDay(x, asset)?.closed || (String(x.date || '').slice(0, 10) !== today && !isMarketDay(today, asset)))) return { text: '\u00a0', cls: 'market-change neutral' };
+  if (x && (closeDay(x, asset)?.closed || String(x.date || '').slice(0, 10) !== today)) /* v279: el último dato no es de hoy → todavía no hubo rueda */ return { text: '\u00a0', cls: 'market-change neutral' };
   const c = x?.changePct;
   if (c == null || !Number.isFinite(Number(c))) return { text: '—', cls: 'market-change neutral' };
   const n = Number(c), good = inverse ? n < 0 : n > 0;

@@ -275,7 +275,8 @@ async function merval(){
       if(!r.ok)throw new Error(`Rava ${r.status}`);const html=await r.text(),i=html.indexOf('Cotizaciones hist');
       const rws=[...html.slice(i,i+6000).matchAll(/<td>(\d{2})\/(\d{2})\/(\d{4})<\/td>\s*<td>[^<]*<\/td>\s*<td>([\d.,]+)<\/td>\s*<td>([\d.,]+)<\/td>\s*<td>([\d.,]+)<\/td>/g)].map(m=>({date:`${m[3]}-${m[2]}-${m[1]}`,high:numAR(m[4]),low:numAR(m[5]),value:numAR(m[6])})).filter(x=>x.value>0);
       const z=rws[0],p=rws.find(x=>x.date<z?.date&&x.value!==z.value)||rws[1];
-      if(i>=0&&z&&p){const today=isoDateAR();return {...withChange({date:z.date,value:z.value,updatedAt:new Date().toISOString(),high:z.high||null,low:z.low||null},p.value),live:z.date===today,source:z.date===today?'Rava (demora ~10 min)':'Rava (último cierre)'};}
+      if(i>=0&&z&&p){const today=isoDateAR();if(z.date!==today)/* v279: hoy todavía no hubo rueda (antes de la apertura, fin de semana o feriado): el último cierre ES el cierre anterior y no hay variación que mostrar */return {date:z.date,value:z.value,previous:z.value,changePct:null,lastSessionChangePct:withChange({value:z.value},p.value).changePct,updatedAt:new Date().toISOString(),high:z.high||null,low:z.low||null,live:false,source:'Rava (último cierre)'};
+        return {...withChange({date:z.date,value:z.value,updatedAt:new Date().toISOString(),high:z.high||null,low:z.low||null},p.value),live:true,source:'Rava (demora ~10 min)'};}
     }finally{clearTimeout(tm)}
   }catch{}
   try{
