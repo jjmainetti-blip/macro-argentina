@@ -968,11 +968,11 @@ const mktTodayAR=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentin
 const mktNoSession=(x,asset)=>{if(!x)return false;if(x.closed)return true;const d=String(x.date||'').slice(0,10),t=mktTodayAR();if(!d||d===t)return false;return true;/* v279: si el último dato no es de hoy (antes de la apertura, fin de semana o feriado), todavía no hubo rueda hoy: sin variación */};
 let marketsShown={};
 const mktNewer=(n,p)=>{if(!n)return p||null;if(!p)return n;const dn=String(n.date||'').slice(0,10),dp=String(p.date||'').slice(0,10);if(dn!==dp)return dn>dp?n:p;return String(n.updatedAt||'')>=String(p.updatedAt||'')?n:p;};
-function showMarkets(L){if(!L)return;const m={};for(const k of ['merval','dollar','ccl','risk','bna','bcra'])m[k]=k==='bcra'?mktNewer(L[k],marketsShown[k]):mktNewer(mktClose(L[k],k),mktClose(marketsShown[k],k));marketsShown=m;paintMarkets(m);}
+function showMarkets(L,fromApi=false){if(!L)return;const m={};for(const k of ['merval','dollar','ccl','risk','bna','bcra'])m[k]=fromApi&&L[k]?(k==='bcra'?L[k]:mktClose(L[k],k))/* v280: la respuesta de /api/markets manda (el servidor ya evita retroceder); antes un dato guardado en el navegador con fecha posterior la tapaba */:k==='bcra'?mktNewer(L[k],marketsShown[k]):mktNewer(mktClose(L[k],k),mktClose(marketsShown[k],k));marketsShown=m;paintMarkets(m);}
 async function loadMarketsFast(){
   if(marketsInFlight)return;marketsInFlight=true;
   if(!marketsFastLoaded){try{showMarkets(window.__MARKETS__?.latest);const cached=JSON.parse(localStorage.getItem('macroMarketsSnapshot')||'null');if(cached?.latest)showMarkets(cached.latest);}catch{}}
-  try{const r=await fetch(`/api/markets?_=${Date.now()}`,{headers:{accept:'application/json'},cache:'no-store'});if(!r.ok)throw new Error(`markets ${r.status}`);const d=await r.json();showMarkets(d.latest);marketsFastLoaded=true;paintMarketsPill(true);try{localStorage.setItem('macroMarketsSnapshot',JSON.stringify({...d,latest:marketsShown}));}catch{}}
+  try{const r=await fetch(`/api/markets?_=${Date.now()}`,{headers:{accept:'application/json'},cache:'no-store'});if(!r.ok)throw new Error(`markets ${r.status}`);const d=await r.json();showMarkets(d.latest,true);marketsFastLoaded=true;paintMarketsPill(true);try{localStorage.setItem('macroMarketsSnapshot',JSON.stringify({...d,latest:marketsShown}));}catch{}}
   catch(e){console.warn('markets fast',e);paintMarketsPill(false);}
   finally{marketsInFlight=false;}
   if(!marketsTimer){marketsTimer=setInterval(()=>{if(document.visibilityState==='visible')loadMarketsFast();},MARKETS_REFRESH_MS);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadMarketsFast();});
