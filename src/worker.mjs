@@ -8,7 +8,8 @@ import tradeMonthly from './api/trade-monthly.mjs';
 import cementMonthly from './api/cement-monthly.mjs';
 import uvaLoans from './api/uva-loans.mjs';
 import fxConverter from './api/fx-converter.mjs';
-import { accountApi, runReminders, remindersStatus } from './api/account.mjs';
+import { accountApi, runReminders, remindersStatus, currentUser, isAdmin } from './api/account.mjs';
+import weeklyInflation, { weeklyPricesTick } from './api/weekly-inflation.mjs';
 import { digestTick, checkAlerts, digestStatus, checkReleases } from './api/digest.mjs';
 import { indecXStatus } from './api/indec-x.mjs';
 import { arcaXStatus } from './api/arca-x.mjs';
@@ -76,6 +77,12 @@ export default {
     if (request.method === 'GET' && url.pathname === '/api/cement-monthly') {
       return withHeaders(await cementMonthly(request));
     }
+    // v281 · inflación semanal en supermercados (precios online). ?run=1 releva ahora (sólo administrador).
+    if (request.method === 'GET' && url.pathname === '/api/weekly-inflation') {
+      let admin = false;
+      if (url.searchParams.get('run') === '1') { try { const me = await currentUser(request, env); admin = !!me && isAdmin(env, me.user.email); } catch { } }
+      return withHeaders(await weeklyInflation(env, request, ctx, { admin }));
+    }
     if (request.method === 'GET' && url.pathname === '/api/macro-data') {
       return withHeaders(await macroData(env, ctx, request));
     }
@@ -133,6 +140,8 @@ export default {
     if (event.cron === '47 11 * * *') { ctx.waitUntil(runReminders(env).then(r => console.log(`recordatorios: ${JSON.stringify({ ...r, mails: undefined })}`)).then(() => flushStats(env, true)).catch(e => console.log(`recordatorios: error ${e?.message || e}`))); return; }
     // v176: los avisos se revisan cada hora (runReminders no repite dentro de la misma hora).
     ctx.waitUntil(runReminders(env).catch(() => { }).then(() => flushStats(env, true)).catch(() => { }));
+    // v281 · relevamiento diario de precios de supermercados (una vez por día desde las 10; reintenta hasta las 20).
+    ctx.waitUntil(weeklyPricesTick(env).then(r => { if (!r?.skipped) console.log(`inflación semanal: ${JSON.stringify({ date: r.date, closed: r.closed, total: r.row?.total, status: Object.fromEntries(Object.entries(r.status || {}).map(([c, v]) => [c, `${v.ok ? 'ok' : 'error'} ${v.priced}/${v.of}${v.errors?.length ? ' ' + v.errors.join('|') : ''}`])) })}`); }).catch(e => console.log(`inflación semanal: error ${e?.message || e}`)));
     const groups = Object.keys(GROUPS), tick = Math.floor((event.scheduledTime || Date.now()) / 300000);
     let statuses = [];
     try { statuses = await freshnessReport(env); ctx.waitUntil(saveCardStatus(env, statuses)); } catch { }

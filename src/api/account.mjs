@@ -109,7 +109,7 @@ export const row = (k, v, strong = false) => `<tr><td style="padding:9px 0;color
 export const table = rows => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;border-top:1px solid #edf2f7">${rows.join('')}</table>`;
 
 // ── Sesión ────────────────────────────────────────────────────────────────────────────────────────────────────
-async function currentUser(request, env) {
+export async function currentUser(request, env) {
   const t = cookie(request, COOKIE); if (!t) return null;
   const s = await kvGet(env, `acct:sess:${await sha256(t)}`); if (!s?.email) return null;
   const u = await kvGet(env, userKey(s.email)); return u ? { user: u, token: t } : null;
