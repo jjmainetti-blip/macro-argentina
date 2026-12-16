@@ -301,7 +301,7 @@ async function merval(){
 // devuelve un cierre más viejo que el ya guardado, se conserva el más reciente.
 let MEMO={at:0,body:null};
 const KV_KEY='markets:latest';
-const newer=(n,p)=>{if(!n)return p||null;if(!p)return n;/* v277: un registro viejo de Rava «hoy» podía estar fechado hoy con el cierre de ayer; no debe tapar al nuevo */if(p.source==='Rava (demora ~10 min)'&&n.source==='Rava (último cierre)'&&n.value===p.value)return n;return String(n.date||'').slice(0,10)>=String(p.date||'').slice(0,10)?n:p;};
+const newer=(n,p)=>{if(!n)return p||null;if(!p)return n;/* v277: un registro viejo de Rava «hoy» podía estar fechado hoy con el cierre de ayer; no debe tapar al nuevo */if(p.source==='Rava (demora ~10 min)'&&n.source==='Rava (último cierre)'&&String(n.date||'')<String(p.date||'')&&Math.abs(Number(n.value)/Number(p.value)-1)<0.002)return n;/* v278: la fuente vieja redondeaba (89.235 vs 89.235,10): se compara con tolerancia */return String(n.date||'').slice(0,10)>=String(p.date||'').slice(0,10)?n:p;};
 export async function latestMarketsBody(env){
   if(MEMO.body&&Date.now()-MEMO.at<120000)return MEMO.body;
   try{const r=await env?.MACRO_STORE?.getWithMetadata?.(KV_KEY);if(r?.value){if(!MEMO.body||(r.metadata?.savedAt||0)>MEMO.at)MEMO={at:r.metadata?.savedAt||Date.now()-60000,body:r.value};return MEMO.body;}}catch{}

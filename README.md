@@ -1005,3 +1005,6 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 - **Problema:** antes de la apertura la tarjeta mostraba el Merval con «+2,5%» como si fuera de hoy. La fuente de respaldo (`rava.com/cotizaciones/historico/merval/hoy/`) sólo trae valor y variación, sin fecha: era el cierre del 15/12 con la variación del 15/12, pero se fechaba con el día en curso. BYMA, la fuente principal, dejó de publicar «S&P MERVAL» (ahora «MSCI MERVAL», símbolo MMSCI) y no informa la fecha de la rueda, así que nunca se usaba.
 - **Arreglo (`src/api/markets.mjs`):** primero se lee `rava.com/perfil/MERVAL`; la primera fila de «Cotizaciones históricas» trae la fecha de la rueda. Antes de abrir queda fechado ayer («Cierre 15/12», fuente «Rava (último cierre)»); durante la rueda, hoy. BYMA reconoce MMSCI pero sólo se usa si trae fecha u operaciones. La fuente vieja de Rava ya no muestra variación antes de las 11:00. El registro mal fechado que quedó guardado se reemplaza solo.
 - Pie de página: v277.
+
+## v278 · Merval: reemplazo del registro mal fechado
+- El arreglo de v277 no pisaba el registro guardado a la mañana porque comparaba valores exactos: la fuente vieja redondeaba (89.235) y la tabla de Rava trae decimales (89.235,10). Ahora se compara con una tolerancia de 0,2% y sólo cuando el dato nuevo es de una fecha anterior al guardado.
