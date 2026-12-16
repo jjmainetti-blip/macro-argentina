@@ -266,18 +266,30 @@ async function bna(){
 }
 // v120 · Merval: BYMA (API pública de BYMADATA, cotización del día y cierre anterior) → Rava → zion.ar (último cierre).
 async function merval(){
+  // v277 · Primero Rava /perfil/MERVAL: la primera fila de «Cotizaciones históricas» trae la FECHA de la rueda. Antes de la
+  // apertura esa fila es la de ayer, así que el dato queda fechado ayer (la tarjeta muestra «Cierre dd/mm») en vez de
+  // presentarse como de hoy con la variación de ayer (pasó el 16/12: +2,5% antes de abrir). BYMA ya no publica
+  // «S&P MERVAL» sino «MSCI MERVAL» (MMSCI) y no informa la fecha de la rueda, por eso queda segundo.
+  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000);
+    try{const r=await fetch('https://www.rava.com/perfil/MERVAL',{signal:c.signal,headers:{accept:'text/html','user-agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36','accept-language':'es-AR,es;q=.9'}});
+      if(!r.ok)throw new Error(`Rava ${r.status}`);const html=await r.text(),i=html.indexOf('Cotizaciones hist');
+      const rws=[...html.slice(i,i+6000).matchAll(/<td>(\d{2})\/(\d{2})\/(\d{4})<\/td>\s*<td>[^<]*<\/td>\s*<td>([\d.,]+)<\/td>\s*<td>([\d.,]+)<\/td>\s*<td>([\d.,]+)<\/td>/g)].map(m=>({date:`${m[3]}-${m[2]}-${m[1]}`,high:numAR(m[4]),low:numAR(m[5]),value:numAR(m[6])})).filter(x=>x.value>0);
+      const z=rws[0],p=rws.find(x=>x.date<z?.date&&x.value!==z.value)||rws[1];
+      if(i>=0&&z&&p){const today=isoDateAR();return {...withChange({date:z.date,value:z.value,updatedAt:new Date().toISOString(),high:z.high||null,low:z.low||null},p.value),live:z.date===today,source:z.date===today?'Rava (demora ~10 min)':'Rava (último cierre)'};}
+    }finally{clearTimeout(tm)}
+  }catch{}
   try{
     const c=new AbortController(),tm=setTimeout(()=>c.abort(),5000);
     try{const r=await fetch('https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/index-price',{method:'POST',signal:c.signal,headers:{'content-type':'application/json',accept:'application/json','user-agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',origin:'https://open.bymadata.com.ar',referer:'https://open.bymadata.com.ar/'},body:'{}'});
-      if(!r.ok)throw new Error(`BYMA ${r.status}`);const j=await r.json();const x=(j?.data||[]).find(d=>d?.symbol==='M'||/S&P MERVAL$/i.test(String(d?.description||'')));
+      if(!r.ok)throw new Error(`BYMA ${r.status}`);const j=await r.json();const x=(j?.data||[]).find(d=>d?.symbol==='M'||d?.symbol==='MMSCI'||/(S&P|MSCI) MERVAL$/i.test(String(d?.description||'')));
       const value=Number(x?.price),prev=Number(x?.previousClosingPrice);
-      if(Number.isFinite(value)&&value>0){const date=String(x.date||isoDateAR()).slice(0,10);return {...withChange({date,value,updatedAt:new Date().toISOString(),high:Number(x.highValue)||null,low:Number(x.minValue)||null},prev),live:date===isoDateAR(),source:'BYMA'};}
+      if(Number.isFinite(value)&&value>0&&(x.date||Number(x.trade)>0)){/* v277: sin fecha ni operaciones es el cierre anterior, no un dato de hoy */const date=String(x.date||isoDateAR()).slice(0,10);return {...withChange({date,value,updatedAt:new Date().toISOString(),high:Number(x.highValue)||null,low:Number(x.minValue)||null},prev),live:date===isoDateAR(),source:'BYMA'};}
     }finally{clearTimeout(tm)}
   }catch{}
   try{
     const html=await fetchText('https://www.rava.com/cotizaciones/historico/merval/hoy/',5000);
     const m=html.match(/<meta name="description" content="\$([\d.]+)\s*\(([+-]?[\d,]+)%\)/i);
-    if(m){const value=numAR(m[1]),pct=numAR(m[2]);if(Number.isFinite(value)&&value>0){const prev=Number.isFinite(pct)&&pct!==-100?value/(1+pct/100):null;return {date:isoDateAR(),value,previous:prev?round(prev,2):null,changePct:Number.isFinite(pct)?pct:null,updatedAt:new Date().toISOString(),live:false,source:'Rava (demora ~10 min)'};}}
+    if(m){const value=numAR(m[1]),hm=new Date(Date.now()-3*3600e3).toISOString().slice(11,16),pct=hm>='11:00'?numAR(m[2]):NaN;/* v277: antes de la apertura la variación es la de ayer */if(Number.isFinite(value)&&value>0){const prev=Number.isFinite(pct)&&pct!==-100?value/(1+pct/100):null;return {date:isoDateAR(),value,previous:prev?round(prev,2):null,changePct:Number.isFinite(pct)?pct:null,updatedAt:new Date().toISOString(),live:false,source:'Rava (demora ~10 min)'};}}
   }catch{}
   for(const u of ['https://zion.ar/api/v1/indicators/merval/history?limit=2','https://zion.ar/api/v1/indicators/merval/history?limit=5']){try{const a=rows(await fetchJson(u));const z=a.at(-1),p=a.at(-2);if(z)return {...withChange(z,p?.value),live:false,source:'zion.ar (último cierre)'}}catch{}}
   return null;
@@ -289,7 +301,7 @@ async function merval(){
 // devuelve un cierre más viejo que el ya guardado, se conserva el más reciente.
 let MEMO={at:0,body:null};
 const KV_KEY='markets:latest';
-const newer=(n,p)=>{if(!n)return p||null;if(!p)return n;return String(n.date||'').slice(0,10)>=String(p.date||'').slice(0,10)?n:p;};
+const newer=(n,p)=>{if(!n)return p||null;if(!p)return n;/* v277: un registro viejo de Rava «hoy» podía estar fechado hoy con el cierre de ayer; no debe tapar al nuevo */if(p.source==='Rava (demora ~10 min)'&&n.source==='Rava (último cierre)'&&n.value===p.value)return n;return String(n.date||'').slice(0,10)>=String(p.date||'').slice(0,10)?n:p;};
 export async function latestMarketsBody(env){
   if(MEMO.body&&Date.now()-MEMO.at<120000)return MEMO.body;
   try{const r=await env?.MACRO_STORE?.getWithMetadata?.(KV_KEY);if(r?.value){if(!MEMO.body||(r.metadata?.savedAt||0)>MEMO.at)MEMO={at:r.metadata?.savedAt||Date.now()-60000,body:r.value};return MEMO.body;}}catch{}
