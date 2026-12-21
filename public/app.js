@@ -101,6 +101,8 @@ function bcraBuyMonthlyView(){if(bcraView==='market')return {...bcraBuyMonthly};
 // v230 · Crédito hipotecario: stock a diciembre de cada año (año en curso: último dato), en USD constantes o % del PIB.
 // v237 · Base monetaria: pesos constantes o % del PBI, anual o mensual.
 let monBaseSrc=null,monBaseUnit='real',monBaseFreq='annual';
+let usdDepSrc=null,usdDepUnit='const',usdDepFreq='annual'; // v283 · depósitos en dólares (v284: total de sectores)
+let arsDepUnit='real',arsDepFreq='annual'; // v284 · depósitos en pesos
 // v255 · Producción de granos (Secretaría de Agricultura). Anual: producción por campaña (clave = año de inicio, 2025 = 2025/26).
 // Mensual: cosecha del mes = producción de la campaña × avance de cosecha (último informe semanal de cada mes), por diferencia.
 let grainsSrc=null,grainsFreq='annual',grainsUnit='tons';
@@ -180,6 +182,18 @@ function grainsUnitLabel(short){return grainsUnit==='tons'?(short?'M t':'millone
 function grainsData(){const R=grainsRows(),sc=grainsScale(),o={};for(const [k,v] of Object.entries(R)){const t=Object.values(v||{}).reduce((a,b)=>a+(Number(b)||0),0);if(t>0||(grainsFreq==='monthly'&&grainsUnit==='tons'))o[k]=Math.round(t/sc*100)/100;}return o;}
 function grainsSubtitle(){const C=grainsComputed(),u=grainsUnitLabel(false),val=grainsUnit==='tons'?'':' a precio FOB oficial';if(grainsFreq==='monthly')return `${grainsUnit==='tons'?'Toneladas cosechadas':'Valor de lo cosechado'} en cada mes${val} · ${u}${C?.lastDate?` · último informe: ${C.lastDate.split('-').reverse().join('/')}`:''}`;return `${grainsUnit==='tons'?'Producción':'Valor de la producción'} por campaña${val} · ${u}`;}
 
+// v283–v284 · Depósitos del sistema bancario (total de sectores): saldo a fin de mes (anual: diciembre; año en curso: último mes).
+const depAnnual=src=>{const out={};for(const k of Object.keys(src||{}).sort())out[k.slice(0,4)]=src[k];return out;};
+function depLastNote(freq,src){const m=freq==='monthly',cur=Object.keys(src||{}).sort().at(-1),d=usdDepSrc?.lastDay;return !m&&cur&&!cur.endsWith('-12')?` · ${cur.slice(0,4)}: ${d&&d.slice(0,7)===cur?`al ${d.slice(8)}/${d.slice(5,7)}`:`a ${displayMonth(cur)}`}`:'';}
+function depFmt(key,v){const n=Math.round(Number(v));if(key==='arsDeposits'&&arsDepUnit==='real'){const b=n/1e6;return b>=1?`$ ${fmt.format(Math.round(b*10)/10)} billones`:`$ ${fmt.format(n)} M`;}return `US$ ${fmt.format(n)} M`;}
+function usdDepData(){const D=usdDepSrc?.usd;if(!D)return {};const src=(usdDepUnit==='cur'?D.monthly:D.monthlyConst)||{};return usdDepFreq==='monthly'?{...src}:depAnnual(src);}
+function usdDepSubtitle(){const D=usdDepSrc,m=usdDepFreq==='monthly';
+  const base=usdDepUnit==='cur'?'Depósitos en moneda extranjera · millones de USD corrientes':`Depósitos en moneda extranjera · millones de USD constantes${D?.cpiBase?` de ${displayMonth(D.cpiBase)}`:''}`;
+  return `${base} · ${m?'saldo a fin de cada mes':'saldo a fin de año'}${depLastNote(usdDepFreq,D?.usd?.monthly)}`;}
+function arsDepData(){const D=usdDepSrc?.ars;if(!D)return {};const src=(arsDepUnit==='usd'?D.monthlyUsd:D.monthlyReal)||{};return arsDepFreq==='monthly'?{...src}:depAnnual(src);}
+function arsDepSubtitle(){const D=usdDepSrc,m=arsDepFreq==='monthly';
+  const base=arsDepUnit==='usd'?'Depósitos en pesos · millones de USD al tipo de cambio oficial':`Depósitos en pesos · millones de pesos constantes${D?.ipcBase?` de ${displayMonth(D.ipcBase)}`:''}`;
+  return `${base} · ${m?'saldo a fin de cada mes':'saldo a fin de año'}${depLastNote(arsDepFreq,D?.ars?.monthlyReal)}`;}
 function monBaseData(){const B=monBaseSrc;if(!B)return {};const m=monBaseFreq==='monthly';return {...((monBaseUnit==='gdp'?(m?B.monthlyPctGdp:B.annualPctGdp):(m?B.monthlyReal:B.annualReal))||{})};}
 function monBaseSubtitle(){const B=monBaseSrc,m=monBaseFreq==='monthly',cur=B?Object.keys(B.monthlyReal||{}).sort().at(-1):null;
   const base=monBaseUnit==='gdp'?'Base monetaria · % del PBI':`Base monetaria · millones de pesos constantes${B?.ipcBase?` de ${displayMonth(B.ipcBase)}`:''}`;
@@ -483,6 +497,8 @@ const seriesConfig = {
   grains:{title:'Producción de granos',subtitle:'Producción por campaña · millones de toneladas',source:'Secretaría de Agricultura, Ganadería y Pesca — Dirección de Estimaciones Agrícolas',data:{},note:'<strong>Metodología:</strong> <b>Anual</b>: producción por campaña (julio a junio; 2025/26 = sembrada en 2025 y cosechada mayormente en 2026) de soja, maíz, trigo, girasol, cebada y sorgo; «otros granos» suma arroz, avena, centeno, maní, mijo, alpiste, colza, lino, cártamo y legumbres (serie de Estimaciones Agrícolas desde 1969/70). <b>Mensual</b>: toneladas cosechadas en cada mes, estimadas como la producción de la campaña (final o, si todavía no terminó, la última estimación del informe mensual) por el avance de la cosecha del total país en el último informe semanal de cada mes; la cosecha del mes es la diferencia con el mes anterior. Cuando un cultivo deja de figurar con más de 60% cosechado, el resto se asigna a ese mes. Desde febrero de 2023 (no hay informes semanales anteriores con este formato). El último mes es parcial hasta el próximo informe. <b>USD</b>: toneladas × precio FOB oficial de la Secretaría de Agricultura (posición de embarque más cercana; promedio de dos relevamientos por mes, desde 1993): soja, trigo pan, maíz, girasol, sorgo y cebada cervecera; en la vista anual se usa el promedio de los 12 meses del año comercial de cada cultivo (trigo y cebada desde diciembre, girasol desde enero, maíz y sorgo desde marzo, soja desde abril). «Otros granos» no tiene precio FOB y queda fuera de las vistas en USD. <b>USD TCR bilateral</b>: los mismos dólares expresados en poder de compra del último mes con CPI-U de EE.UU. (la corrección del TCR bilateral del lado del dólar).'},
   cac:{title:'Índice CAC (costo de la construcción)',subtitle:'',source:'Cámara Argentina de la Construcción — Indicador CAMARCO de Arquitectura',data:{},note:'<strong>Metodología:</strong> el Indicador CAMARCO de Arquitectura (el «índice CAC») mide mes a mes el costo de construir un edificio tipo de vivienda en la Ciudad de Buenos Aires (subsuelo para cocheras y servicios, planta baja y 14 pisos), con tres series: nivel general, materiales y mano de obra (jornales del convenio UOCRA y cargas sociales). Base diciembre 2014 = 100, empalmada hacia atrás con la serie base diciembre 2001. Es el índice que se usa habitualmente para ajustar las cuotas de departamentos en pozo. No es el ICC del INDEC, que mide el costo de una vivienda unifamiliar en el Gran Buenos Aires. Datos desde enero de 2011; el último dato sale de la página de indicadores de CAMARCO (a mediados del mes siguiente) y la serie de materiales y mano de obra, de la copia pública que mantiene ikiwi.net.ar. Las variaciones se calculan sobre los niveles publicados, con un decimal.'},
   worries:{title:'Principales preocupaciones de los argentinos',subtitle:'',source:'Ipsos · Latinobarómetro',data:{},note:'<strong>Metodología:</strong> <b>Mensual (Ipsos, «What Worries the World»)</b>: encuesta online mensual a c. 500 adultos argentinos (16–74 años) del panel de Ipsos Global Advisor; la pregunta es «¿cuáles tres de los siguientes temas le resultan más preocupantes en su país?» sobre una lista fija de 18, por lo que cada tema se lee como «% que lo menciona» y los porcentajes suman cerca de 300. Desde julio de 2010; la inflación se agregó a la lista en enero de 2013. La serie se reconstruye de los gráficos de tendencia que Ipsos publica en sus informes de Argentina (precisión de ±0,5 puntos) y se reemplaza por el ranking exacto de los 18 temas en los meses con informe. <b>Anual (Latinobarómetro)</b>: encuesta presencial a c. 1.200 personas de todo el país; la pregunta es «¿cuál considera Ud. que es el problema más importante en el país?», con una sola respuesta (suma 100% con «otros» y «no sabe»). Desocupación incluye «inestabilidad en el empleo»; inflación, «todo muy caro»; inseguridad, delincuencia y violencia/pandillas; pobreza, mala distribución del ingreso. «La economía» y «situación política» existen como categoría desde 2006 y 2005. Sin rondas en 1999, 2012, 2014, 2019, 2021 y 2022; 1995–2003 con listas de respuestas algo distintas. <b>Las dos fuentes miden cosas distintas y no se empalman.</b>'},
+  usdDeposits:{title:'Depósitos en dólares',subtitle:'Depósitos en moneda extranjera',source:'BCRA (API de Estadísticas, serie 1415) · antes de 2000: Series históricas de estadísticas monetarias (BCRA/SSPM) · CPI-U: BLS',data:{},note:'<strong>Metodología:</strong> total de depósitos en moneda extranjera en bancos y entidades financieras (sector privado y sector público; cuentas corrientes, cajas de ahorro, plazos fijos y otros), en millones de dólares. No incluye los depósitos en pesos. Saldo a fin de cada mes; en la vista anual, el de diciembre (el año en curso, el último dato). Desde diciembre de 1999, BCRA (serie diaria); de agosto de 1980 a 1999, series históricas del BCRA en pesos divididas por el tipo de cambio de cada mes (durante la convertibilidad, 1 a 1; antes de 1991, aproximadas por la inflación de la época). <b>Dólares constantes</b>: ajustados por la inflación de EE.UU. (CPI-U), a precios del último mes publicado. La caída de 2002 refleja la pesificación de los depósitos y el corralito.'},
+  arsDeposits:{title:'Depósitos en pesos',subtitle:'Depósitos en pesos',source:'BCRA (API de Estadísticas, serie 1370) · antes de 2000: Series históricas de estadísticas monetarias (BCRA/SSPM) · IPC: cadena del sitio',data:{},note:'<strong>Metodología:</strong> total de depósitos en moneda local en bancos y entidades financieras (sector privado y sector público; cuentas corrientes, cajas de ahorro, plazos fijos y otros). Saldo a fin de cada mes; en la vista anual, el de diciembre (el año en curso, el último dato). Desde diciembre de 1999, BCRA (serie diaria); de 1940 a 1999, series históricas del BCRA. <b>Pesos constantes</b>: deflactados con la cadena mensual del IPC del sitio (desde 1943), a precios del último mes con inflación publicada. <b>Dólares</b>: convertidos al tipo de cambio oficial de fin de mes (A3500 desde marzo de 2002; 1 a 1 durante la convertibilidad; antes, el tipo de cambio mensual de la serie histórica). La suba de 2002 incluye los depósitos en dólares pesificados.'},
   monetaryBase:{title:'Base monetaria',subtitle:'Base monetaria',source:'BCRA (API de Estadísticas, serie 15) · IPC: cadena del sitio · PBI nominal: INDEC',data:{},note:'<strong>Metodología:</strong> base monetaria (circulación monetaria más depósitos de los bancos en el BCRA), promedio de los saldos diarios de cada mes o de cada año (el año en curso, lo que va). <b>Pesos constantes</b>: deflactada con la misma cadena mensual del IPC del sitio, a precios del último mes con inflación publicada (los meses posteriores usan ese índice). <b>% del PBI</b>: base promedio sobre el PBI nominal anual llevado al nivel de precios de cada mes (promedio de los últimos cuatro trimestres de INDEC ajustado por IPC; 1996–2003, PBI anual base 1993); los meses posteriores al último trimestre publicado usan esa última ventana. Datos diarios desde 1996.'},
   mortgage:{title:'Crédito hipotecario',subtitle:'Stock de préstamos hipotecarios al sector privado',source:'BCRA (API de Estadísticas) · PIB nominal: INDEC · CPI-U: BLS',data:{},note:'<strong>Metodología:</strong> stock de préstamos hipotecarios de las entidades financieras al sector privado, en pesos y en dólares (BCRA, series 1348 y 1362), al último día de cada año (el año en curso, al último dato). Los préstamos en dólares se pasan a pesos con el tipo de cambio mayorista de referencia (A3500; enero y febrero de 2002, dólar libre). <b>% del PIB:</b> stock a fin de año dividido por el PIB nominal del año (desde 2004, INDEC a precios corrientes, promedio de los últimos 4 trimestres; 1996–2003, PIB base 1993 del INDEC vía Banco Mundial, sin empalme); el año en curso usa el último trimestre con PIB publicado. <b>USD constantes:</b> stock en dólares (pesos al A3500 más dólares) deflactado por el CPI-U de EE.UU. al último mes disponible.'},
   salary:{title:'Salario promedio (RIPTE)',subtitle:'Remuneración imponible promedio de trabajadores estables · ARS',source:'Secretaría de Seguridad Social',data:salaryRipte,note:'<strong>Cobertura:</strong> RIPTE mide la remuneración imponible promedio de trabajadores estables registrados con al menos 13 meses continuos bajo las condiciones del SIPA. No representa el salario promedio de toda la población ocupada.'}
@@ -550,6 +566,10 @@ function cumulativeSummary(key, shown){
       const U=grainsUnitLabel(true);el.innerHTML=`<strong>${lab(shown[0][0])}–${lab(shown.at(-1)[0])}:</strong> ${fmt.format(Math.round(tot*10)/10)} ${U} ${grainsUnit==='tons'?'cosechadas':'cosechados'} · mes de mayor cosecha: ${lab(mx[0])} (${fmt.format(Number(mx[1]))} ${U})${cur.length?` · <b>en curso</b> — ${cur.join(' · ')}`:''}.`;}
     else{let mx=shown[0];for(const r of shown)if(Number(r[1])>Number(mx[1]))mx=r;const pct=first?(last/first-1)*100:null;
       el.innerHTML=`<strong>${lab(shown.at(-1)[0])}:</strong> <b>${fmt.format(last)} ${grainsUnitLabel(false)}</b>${shown.length>1&&pct!=null?` (${pct>=0?'+':''}${fmt.format(pct)}% frente a ${lab(shown[0][0])})`:''} · máximo del período: ${lab(mx[0])} con ${fmt.format(Number(mx[1]))} ${grainsUnitLabel(true)}.`;}
+  } else if(key==='usdDeposits'||key==='arsDeposits'){
+    const ars=key==='arsDeposits',m=(ars?arsDepFreq:usdDepFreq)==='monthly',lab=k=>m?displayMonth(k):k;let mx=shown[0],mn=shown[0];for(const r of shown){if(Number(r[1])>Number(mx[1]))mx=r;if(Number(r[1])<Number(mn[1]))mn=r;}
+    const u=ars?(arsDepUnit==='usd'?'medidos en dólares':'en pesos constantes'):(usdDepUnit==='cur'?'en dólares corrientes':'en dólares constantes'),f=v=>depFmt(key,v);
+    el.innerHTML=`<strong>${lab(shown[0][0])}–${lab(shown.at(-1)[0])}:</strong> ${u}, los depósitos ${ars?'en pesos ':''}${last>=first?'crecieron':'cayeron'} <b>${fmt.format(Math.abs((last/first-1)*100))}%</b> (de ${f(first)} a ${f(last)}) · máximo ${f(mx[1])} (${lab(mx[0])}) · mínimo ${f(mn[1])} (${lab(mn[0])}).`;
   } else if(key==='monetaryBase'){
     const m=monBaseFreq==='monthly',la=m?displayMonth(shown[0][0]):shown[0][0],lb=m?displayMonth(shown.at(-1)[0]):shown.at(-1)[0];
     let mx=shown[0],mn=shown[0];for(const r of shown){if(Number(r[1])>Number(mx[1]))mx=r;if(Number(r[1])<Number(mn[1]))mn=r;}const lab=k=>m?displayMonth(k):k;
@@ -579,12 +599,13 @@ function displayMonth(ym){const [y,m]=ym.split('-');return `${MONTH_LABELS[+m-1]
 function inflationYoyData(idx=inflationIndex){const o={};for(const k of Object.keys(idx).filter(k=>/^\d{4}-\d{2}$/.test(k))){const a=idx[k],b=idx[ymShift(k,-12)];if(a>0&&b>0)o[k]=Number(((a/b-1)*100).toFixed(1));}return o;}
 function inflationDisplayData(){return inflationFrequency==='monthly'?inflationMonthly:inflationFrequency==='yoy'?inflationYoyData():inflation;}
 function syncPeriodSelectors(data){
-  let keys=Object.keys(data).sort(); const monthly=(currentSeries==='inflation'&&inflationFrequency!=='annual')||currentSeries==='salary'||(currentSeries==='bcraBuy'&&bcraFreq==='monthly')||(currentSeries==='wages'&&wagesFreq==='monthly')||(currentSeries==='interestRate'&&rateFreq==='monthly')||(currentSeries==='monetaryBase'&&monBaseFreq==='monthly')||(['tradeBalance','exports','imports'].includes(currentSeries)&&tradeFreq==='rolling')||(currentSeries==='grains'&&grainsFreq==='monthly')||(currentSeries==='worries'&&worriesView==='monthly')||currentSeries==='cac';
+  let keys=Object.keys(data).sort(); const monthly=(currentSeries==='inflation'&&inflationFrequency!=='annual')||currentSeries==='salary'||(currentSeries==='bcraBuy'&&bcraFreq==='monthly')||(currentSeries==='wages'&&wagesFreq==='monthly')||(currentSeries==='interestRate'&&rateFreq==='monthly')||(currentSeries==='monetaryBase'&&monBaseFreq==='monthly')||(currentSeries==='usdDeposits'&&usdDepFreq==='monthly')||(currentSeries==='arsDeposits'&&arsDepFreq==='monthly')||(['tradeBalance','exports','imports'].includes(currentSeries)&&tradeFreq==='rolling')||(currentSeries==='grains'&&grainsFreq==='monthly')||(currentSeries==='worries'&&worriesView==='monthly')||currentSeries==='cac';
   if(DAILY_SERIES.has(currentSeries))keys=[...new Set(keys.map(k=>k.slice(0,4)))]; if(!keys.length){for(const id of ['periodFrom','periodTo']){const el=document.getElementById(id);if(el)el.innerHTML='<option value="">—</option>';}return;}
   for(const id of ['periodFrom','periodTo']){const el=document.getElementById(id); if(!el)continue; const old=el.value; el.innerHTML=keys.map(k=>`<option value="${k}">${monthly?displayMonth(k):currentSeries==='poverty'?povertyLabel(k):currentSeries==='grains'?grainsCampLabel(k):k}</option>`).join(''); el.value=keys.includes(old)?old:(id==='periodFrom'?keys[0]:keys.at(-1));}
 }
 function seriesValueLabel(key,v){
   if(key==='grains') return `${fmt.format(v)} ${grainsUnitLabel(true)}`;
+  if(key==='usdDeposits'||key==='arsDeposits') return depFmt(key,v);
   if(key==='monetaryBase') return monBaseUnit==='gdp'?`${fmt.format(v)}% del PBI`:`$ ${fmt.format(Math.round(v))} M`;
   if(key==='mortgage') return mortgageUnit==='gdp'?`${fmt.format(v)}% del PIB`:`US$ ${fmt.format(Math.round(v))} M`;
   if(key==='wages') return wagesMeasure.startsWith('yoy')?`${fmt.format(v)}%`:`${fmt.format(v)} (oct-2016=100)`;
@@ -598,6 +619,7 @@ function seriesValueLabel(key,v){
 }
 function seriesTickLabel(key,v){
   if(key==='grains') return `${fmt.format(v)} ${grainsUnitLabel(true)}`;
+  if(key==='usdDeposits'||key==='arsDeposits') return new Intl.NumberFormat('es-AR',{notation:'compact',maximumFractionDigits:1}).format(v);
   if(key==='monetaryBase') return monBaseUnit==='gdp'?`${fmt.format(v)}%`:new Intl.NumberFormat('es-AR',{notation:'compact',maximumFractionDigits:1}).format(v);
   if(key==='mortgage') return mortgageUnit==='gdp'?`${fmt.format(v)}%`:fmt.format(v);
   if(key==='wages') return wagesMeasure.startsWith('yoy')?`${fmt.format(v)}%`:fmt.format(v);
@@ -629,6 +651,8 @@ function renderHistory(key){
     salaryControls:key==='salary',
     mortgageControls:key==='mortgage',
     monBaseControls:key==='monetaryBase',
+    usdDepControls:key==='usdDeposits',
+    arsDepControls:key==='arsDeposits',
     grainsControls:key==='grains',
     worriesControls:key==='worries',
     cacControls:key==='cac',
@@ -639,6 +663,8 @@ function renderHistory(key){
   if(key==='wages'){cfg.data=wagesData();const M={real:'Salario real · índice oct-2016=100 (pesos constantes)',nominal:'Salario nominal · índice oct-2016=100',yoyReal:'Variación interanual real · %',yoyNominal:'Variación interanual nominal · %'};cfg.subtitle=`${M[wagesMeasure]} · ${WAGE_SECTORS[wagesSector]} · ${wagesFreq==='monthly'?'mensual':'promedio anual'}`;}
   if(key==='bcraBuy'){cfg.data=bcraBuyData();cfg.subtitle=`${bcraView==='market'?'Compras netas al sector privado (mercado de cambios)':bcraView==='treasury'?'Compras netas al Tesoro Nacional':'Compras netas totales: mercado + Tesoro'} · millones de USD · ${bcraFreq==='monthly'?'mensual':'anual (año en curso: acumulado)'}`;}
   if(key==='monetaryBase'){cfg.data=monBaseData();cfg.subtitle=monBaseSubtitle();}
+  if(key==='usdDeposits'){cfg.data=usdDepData();cfg.subtitle=usdDepSubtitle();}
+  if(key==='arsDeposits'){cfg.data=arsDepData();cfg.subtitle=arsDepSubtitle();}
   if(key==='grains'){cfg.data=grainsData();cfg.subtitle=grainsSubtitle();}
   if(key==='cac'){cfg.data=cacData();cfg.subtitle=cacSubtitle();}
   if(key==='worries'){cfg.data=worriesData();cfg.subtitle=worriesSubtitle();cfg.source=worriesSource();}
@@ -718,6 +744,10 @@ document.querySelectorAll('[data-cac-view],[data-cac-comp]').forEach(btn=>btn.ad
 document.querySelectorAll('[data-worries-view]').forEach(btn=>btn.addEventListener('click',()=>{worriesView=btn.dataset.worriesView;document.querySelectorAll('[data-worries-view]').forEach(b=>b.classList.toggle('active',b===btn));currentRange='max';zoomFactor=1;document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range==='max'));renderHistory('worries');})); // v264
 document.querySelectorAll('[data-grains-unit]').forEach(btn=>btn.addEventListener('click',()=>{grainsUnit=btn.dataset.grainsUnit;document.querySelectorAll('[data-grains-unit]').forEach(b=>b.classList.toggle('active',b===btn));renderHistory('grains');}));
 document.querySelectorAll('[data-grains-freq]').forEach(btn=>btn.addEventListener('click',()=>{grainsFreq=btn.dataset.grainsFreq;document.querySelectorAll('[data-grains-freq]').forEach(b=>b.classList.toggle('active',b===btn));currentRange='20';document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range==='20'));renderHistory('grains');}));
+document.querySelectorAll('[data-usddep-unit]').forEach(btn=>btn.addEventListener('click',()=>{usdDepUnit=btn.dataset.usddepUnit;document.querySelectorAll('[data-usddep-unit]').forEach(b=>b.classList.toggle('active',b===btn));renderHistory('usdDeposits');}));
+document.querySelectorAll('[data-usddep-freq]').forEach(btn=>btn.addEventListener('click',()=>{usdDepFreq=btn.dataset.usddepFreq;document.querySelectorAll('[data-usddep-freq]').forEach(b=>b.classList.toggle('active',b===btn));renderHistory('usdDeposits');}));
+document.querySelectorAll('[data-arsdep-unit]').forEach(btn=>btn.addEventListener('click',()=>{arsDepUnit=btn.dataset.arsdepUnit;document.querySelectorAll('[data-arsdep-unit]').forEach(b=>b.classList.toggle('active',b===btn));renderHistory('arsDeposits');}));
+document.querySelectorAll('[data-arsdep-freq]').forEach(btn=>btn.addEventListener('click',()=>{arsDepFreq=btn.dataset.arsdepFreq;document.querySelectorAll('[data-arsdep-freq]').forEach(b=>b.classList.toggle('active',b===btn));renderHistory('arsDeposits');}));
 document.querySelectorAll('[data-monbase-unit]').forEach(btn=>btn.addEventListener('click',()=>{monBaseUnit=btn.dataset.monbaseUnit;document.querySelectorAll('[data-monbase-unit]').forEach(b=>b.classList.toggle('active',b===btn));renderHistory('monetaryBase');}));
 document.querySelectorAll('[data-monbase-freq]').forEach(btn=>btn.addEventListener('click',()=>{monBaseFreq=btn.dataset.monbaseFreq;document.querySelectorAll('[data-monbase-freq]').forEach(b=>b.classList.toggle('active',b===btn));renderHistory('monetaryBase');}));
 document.querySelectorAll('[data-mortgage-unit]').forEach(btn=>btn.addEventListener('click',()=>{mortgageUnit=btn.dataset.mortgageUnit;document.querySelectorAll('[data-mortgage-unit]').forEach(b=>b.classList.toggle('active',b===btn));renderHistory('mortgage');}));
@@ -1048,7 +1078,7 @@ async function loadOfficialSeriesFallback(){
 
 // v117: la API se pide por grupos (cada uno con pocos pedidos externos) y cada grupo se procesa al llegar.
 const MACRO_GROUPS=['core','history','markets','activity','leading','external','banks','nowcast','mortgage'];
-const SOURCE_GROUP={monetaryBase:'mortgage',mortgageCredit:'mortgage',mortgageFlows:'mortgage',nowcastInputs:'nowcast',equilibraActivity:'nowcast',cammesaDemand:'nowcast'};
+const SOURCE_GROUP={monetaryBase:'mortgage',bankDeposits:'mortgage',mortgageCredit:'mortgage',mortgageFlows:'mortgage',nowcastInputs:'nowcast',equilibraActivity:'nowcast',cammesaDemand:'nowcast'};
 const MACRO_LS_KEY='macrodatosSnapshotV131';
 // Series históricas (dólar, riesgo país, Merval, tasa, RIPTE, PIB, industria, desempleo, comercio).
 // Recibe la fusión histórico local + API, así los gráficos funcionan aunque la API no responda.
@@ -1078,6 +1108,7 @@ function applyHistorySources(S){
     if(srcOk(S.wages)&&S.wages.monthly){for(const k of Object.keys(wagesNew))Object.assign(wagesNew[k],S.wages.monthly[k]||{});} // v211
     if(srcOk(S.mortgageCredit))mortgageSrc=S.mortgageCredit; // v230
     if(srcOk(S.monetaryBase))monBaseSrc=S.monetaryBase; // v237
+    if(srcOk(S.bankDeposits))usdDepSrc=S.bankDeposits; // v283–v284: depósitos en dólares y en pesos
     if(srcOk(S.grains))grainsSrc=S.grains; // v255
     if(srcOk(S.worries))worriesSrc=S.worries; // v264
     if(srcOk(S.cac))cacSrc=S.cac; // v269
@@ -1744,6 +1775,19 @@ function arcaHistory(S){const h={...(S?.arca?.history||{})},L=S?.arca?.latest;if
 // v157 · Semáforo de la economía: para cada indicador mensual, la misma regla de color que su tarjeta de "Pulso
 // económico", aplicada a cada uno de los últimos 5 meses. La inflación figura una vez (IPC nacional del INDEC).
 // v219 · Anticipo del EMAE (sección Expectativas): tres tarjetas, dos meses cada una.
+// v282 · Ícono de leyenda en las tarjetas de Pulso económico.
+function setKpiContext(card,t){
+  card.querySelector('p.kpi-context')?.remove();
+  let btn=card.querySelector('.kpi-ctx-btn'),tip=card.querySelector('.kpi-ctx-tip');
+  if(!t){btn?.remove();tip?.remove();card.classList.remove('ctx-open');return;}
+  if(!btn){btn=document.createElement('button');btn.type='button';btn.className='kpi-ctx-btn';btn.setAttribute('aria-label','Ver contexto del último dato');btn.setAttribute('aria-expanded','false');btn.innerHTML='<span aria-hidden="true">i</span>';
+    const top=card.querySelector('.kpi-top');const b=top?.querySelector('b');if(b)top.insertBefore(btn,b);else(top||card).appendChild(btn);
+    btn.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();const open=!card.classList.contains('ctx-open');document.querySelectorAll('.kpi.ctx-open').forEach(c=>{c.classList.remove('ctx-open');c.querySelector('.kpi-ctx-btn')?.setAttribute('aria-expanded','false');});if(open){card.classList.add('ctx-open');btn.setAttribute('aria-expanded','true');}});
+    btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation();});}
+  if(!tip){tip=document.createElement('div');tip.className='kpi-ctx-tip';tip.setAttribute('role','tooltip');tip.addEventListener('click',e=>{e.stopPropagation();card.classList.remove('ctx-open');btn.setAttribute('aria-expanded','false');});card.appendChild(tip);}
+  tip.textContent=t;
+}
+document.addEventListener('click',e=>{if(!e.target.closest?.('.kpi-ctx-btn'))document.querySelectorAll('.kpi.ctx-open').forEach(c=>{c.classList.remove('ctx-open');c.querySelector('.kpi-ctx-btn')?.setAttribute('aria-expanded','false');});});
 function renderNowcast(){
   const box=document.getElementById('nowcastGrid');if(!box)return;const R=window.MacroEmaeSignal?.emaeNowcast?.(kpiSourceCache||{});
   const note=document.getElementById('nowcastNote');
@@ -1823,7 +1867,8 @@ function renderKpiCards(){if(typeof kpiSourceCache==='undefined')return;
       card.dataset.ym=x.ym;setKpiSignal(card,x.signal,x.why);
       const pub=window.MacroReleases?.cardPublication?.(key,x.ym,kpiSourceCache||{},window.__CARD_PUB__||{});if(pub){card.dataset.pub=pub.date;card.dataset.pubBasis=pub.basis;}}catch(e){console.warn('kpi',key,e);}
     // v271: leyenda de contexto del último dato («el más bajo en 15 meses», «acumula 3 subas consecutivas»…).
-    try{const t=window.MacroCardContext?.cardContextText?.(key,kpiSourceCache||{},/^\d{4}-\d{2}$/.test(x.ym||'')?x.ym:null);let el=card.querySelector('.kpi-context');if(t){if(!el){el=document.createElement('p');el.className='kpi-context';(card.querySelector('[data-detail]')||card.querySelector('[data-period]'))?.after(el);}el.textContent=t;}else el?.remove();}catch(e){console.warn('contexto',key,e);}}
+    // v282: la leyenda de contexto ya no se muestra fija: aparece al tocar (o pasar el cursor por) el ícono «i» de la tarjeta.
+    try{const t=window.MacroCardContext?.cardContextText?.(key,kpiSourceCache||{},/^\d{4}-\d{2}$/.test(x.ym||'')?x.ym:null);setKpiContext(card,t);}catch(e){console.warn('contexto',e);}}
   sortKpiGrid();
   try{renderSemaforo();}catch(e){console.warn('semaforo',e);}
   try{renderNowcast();}catch(e){console.warn('anticipo EMAE',e);}

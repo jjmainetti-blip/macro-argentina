@@ -1215,6 +1215,49 @@ async function mortgageCredit(){
     lastDay,cpiBase:baseYm||null,monthlyTotalArs:totalArs,monthlyUsd:usdCur,monthlyUsdConst:usdConst,monthlyUsdShare:usdShare,quarterlyPctGdp:pctQ,annualPctGdp:pctA,
     ...(usd.status!=='fulfilled'?{warning:'sin préstamos en dólares'}:{}),...(fx.status!=='fulfilled'?{warningFx:'sin tipo de cambio A3500'}:{})};
 }
+// v283–v284 · Depósitos en el sistema bancario, total de sectores (público y privado), saldo a fin de mes.
+// · En moneda extranjera (millones de USD): BCRA, API de Estadísticas, var. 1415 (depósitos totales de efectivo del total
+//   de sectores, ME, diaria desde dic-1999; respaldo var. 107, Series.xlsm, desde 2003).
+// · En pesos (millones de $): BCRA var. 1370 (ídem en moneda local; respaldo var. 93).
+// · Antes de 2000: "Series históricas de estadísticas monetarias" (SSPM sobre datos del BCRA, Datos Argentina):
+//   174.1_DSITOS_USD_0_0_21 (depósitos totales en moneda extranjera, en pesos, desde ago-1980) dividida por
+//   174.1_T_DE_CATES_0_0_32 (tipo de cambio del mes, en pesos actuales) y 174.1_DSITOS_S_0_0_19 (depósitos totales en
+//   pesos, desde jun-1940). Empalme verificado: ene-2000 46.610 vs. 46.660 (USD) y 35.693 vs. 34.599 (pesos).
+// Dólares constantes: CPI-U de EE.UU. (BLS) a precios del último mes publicado. Pesos constantes: cadena mensual del IPC
+// del sitio (desde 1943), a precios del último mes con IPC. Pesos en dólares: tipo de cambio oficial de fin de mes
+// (A3500 desde mar-2002; 1 a 1 en 1991–2001; antes, el tipo de cambio mensual de la serie histórica).
+async function bankDeposits(){
+  const monthEnd=d=>{const o={};for(const k of Object.keys(d).sort()){const v=Number(d[k]);if(Number.isFinite(v)&&v>0)o[k.slice(0,7)]=v;}return o;};
+  const tryDaily=async(ids,from)=>{for(const id of ids){try{return {id,d:await bcraDaily(id,from)};}catch{}}return null;};
+  const [fxD,arsD,a3500,hUsd,hArs,hFx,IM]=await Promise.all([tryDaily([1415,107],'1999-12-01'),tryDaily([1370,93],'1999-12-01'),bcraDaily(5,'2002-03-01').catch(()=>({})),
+    seriesRows('174.1_DSITOS_USD_0_0_21',{start:'1980-01-01',end:'1999-12-31'}).catch(()=>null),seriesRows('174.1_DSITOS_S_0_0_19',{start:'1940-01-01',end:'1999-12-31'}).catch(()=>null),
+    seriesRows('174.1_T_DE_CATES_0_0_32',{start:'1940-01-01',end:'1999-12-31'}).catch(()=>null),liveIpcChain().catch(()=>({}))]);
+  if(!fxD&&!arsD)throw new Error('depósitos: BCRA sin datos');
+  const hist=r=>Object.fromEntries((r?.rows||[]).map(x=>[x.date.slice(0,7),x.value]));
+  const HU=hist(hUsd),HA=hist(hArs),HF=hist(hFx);
+  const usd={},ars={};
+  for(const [k,v] of Object.entries(HU))if(HF[k]>0&&v>0&&k<'1999-12')usd[k]=Math.round(v/HF[k]);
+  for(const [k,v] of Object.entries(HA))if(v>0&&k<'1999-12')ars[k]=v;
+  if(fxD)Object.assign(usd,Object.fromEntries(Object.entries(monthEnd(fxD.d)).map(([k,v])=>[k,Math.round(v)])));
+  if(arsD)Object.assign(ars,monthEnd(arsD.d));
+  // dólares constantes (CPI-U)
+  let usM={};try{usM=(await usCpiMonthly()).monthly||{};}catch{}
+  const usA=usCpiAnnual(),cpiBase=Object.keys(usM).sort().at(-1),base=usM[cpiBase]??usA[Math.max(...Object.keys(usA).map(Number))];
+  const cpiAt=ym=>usM[ym]??usA[ym.slice(0,4)]??usM[Object.keys(usM).filter(k=>k.startsWith(ym.slice(0,4))).sort().at(-1)]??null;
+  const usdConst={};for(const [k,v] of Object.entries(usd)){const c=cpiAt(k);if(c&&base)usdConst[k]=Math.round(v*base/c);}
+  // pesos constantes (IPC) y pesos en dólares
+  const ipcKeys=Object.keys(IM).sort(),ipcBase=ipcKeys.at(-1),bIdx=IM[ipcBase];
+  const F=monthEnd(a3500),fxAt=ym=>ym>='2002-03'?F[ym]??null:ym>='2002-01'?FX_2002_EARLY[ym]:ym>='1991-04'?1:HF[ym]??null;
+  const arsNom={},arsReal={},arsUsd={};
+  for(const k of Object.keys(ars).sort()){const v=ars[k];arsNom[k]=v>=1?Math.round(v):Number(v.toPrecision(6));
+    const p=IM[k]??(k>ipcBase?bIdx:null);if(p&&bIdx)arsReal[k]=Math.round(v*bIdx/p);
+    const x=fxAt(k);if(x>0)arsUsd[k]=Math.round(v/x);}
+  const lastDay=[fxD,arsD].map(x=>x&&Object.keys(x.d).sort().at(-1)).filter(Boolean).sort().at(-1);
+  return {status:'ok',source:`BCRA — depósitos totales del sistema bancario (API de Estadísticas, var. ${fxD?.id??'—'} y ${arsD?.id??'—'}) · antes de 2000: Series históricas de estadísticas monetarias (SSPM/BCRA) · CPI-U: BLS · IPC: cadena del sitio`,
+    sourceUrl:`https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/${fxD?.id??arsD?.id}`,lastDay,cpiBase:cpiBase||null,ipcBase:ipcBase||null,
+    usd:{monthly:usd,monthlyConst:usdConst},ars:{monthlyNominal:arsNom,monthlyReal:arsReal,monthlyUsd:arsUsd},
+    ...(hUsd&&hArs&&hFx?{}:{warning:'sin series históricas anteriores a 2000'})};
+}
 // v237 · Base monetaria (BCRA, var. 15, millones de $, diaria desde 1996) → promedio de cada mes y de cada año.
 // Pesos constantes: deflactada con la cadena mensual del IPC del sitio, a precios del último mes con IPC (los meses
 // posteriores usan ese mismo índice). % del PBI: base promedio del mes sobre el PBI nominal anual "a precios del mes":
@@ -1580,12 +1623,12 @@ async function bcraPurchasesHistorical(){
   if(Object.keys(monthly).length<200)throw new Error('compras BCRA: serie corta');
   return {status:'ok',source:'BCRA — compras netas de divisas: sector privado (var. 78, USD) y Tesoro Nacional (var. 48, $ convertidos al mayorista A3500)',sourceUrl:'https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/78',lastDay:Object.keys(d).sort().at(-1),monthly,...(Object.keys(treasury).length?{treasury}:{})};
 }
-const JOBS={grains:()=>grainsJob(),worries:()=>worriesJob(),cac:()=>cacJob(),icc:()=>consumerConfidence(),capacity:()=>capacityUtilization(),monetaryBase:()=>monetaryBase(),mortgageCredit:()=>mortgageCredit(),mortgageFlows:()=>mortgageFlows(),wages:()=>wagesIndec(),bcraPurchasesHistorical:()=>bcraPurchasesHistorical(),supermarkets:()=>supermarkets(),scentia:()=>scentiaLive(),ipcHistorical:()=>ipcHistorical(),gdpHistorical:()=>gdpHistorical(),emaeHistorical:()=>emaeHistorical(),industryHistorical:()=>industryHistorical(),unemploymentHistorical:()=>unemploymentHistorical(),tradeHistorical:()=>tradeHistorical(),financialHistorical:()=>financialHistorical(),exchangeHistorical:()=>exchangeHistorical(),ipc:()=>ipc(),arca:()=>arca(),icg:()=>icg(),bcra:()=>bcra(),rem:()=>rem(),salary:()=>salaryRipte(),icl:()=>icl(),contractIndices:()=>contractIndices(),isacHistorical:()=>isacHistorical(),creditHistorical:()=>creditHistorical(),arrearsHistorical:()=>arrearsHistorical(),activityPulse:()=>activityPulse(),ilaHistorical:()=>ilaHistorical(),igaHistorical:()=>igaHistorical(),nowcastInputs:()=>nowcastInputs(get),equilibraActivity:()=>equilibraActivity(get),bopHistorical:()=>bopHistorical(),autos:()=>autosLive(),ipcCaba:()=>ipcCabaLive(),poverty:()=>povertyLive(),cement:()=>cementLive(),came:()=>cameLive()};
+const JOBS={grains:()=>grainsJob(),worries:()=>worriesJob(),cac:()=>cacJob(),icc:()=>consumerConfidence(),capacity:()=>capacityUtilization(),monetaryBase:()=>monetaryBase(),bankDeposits:()=>bankDeposits(),mortgageCredit:()=>mortgageCredit(),mortgageFlows:()=>mortgageFlows(),wages:()=>wagesIndec(),bcraPurchasesHistorical:()=>bcraPurchasesHistorical(),supermarkets:()=>supermarkets(),scentia:()=>scentiaLive(),ipcHistorical:()=>ipcHistorical(),gdpHistorical:()=>gdpHistorical(),emaeHistorical:()=>emaeHistorical(),industryHistorical:()=>industryHistorical(),unemploymentHistorical:()=>unemploymentHistorical(),tradeHistorical:()=>tradeHistorical(),financialHistorical:()=>financialHistorical(),exchangeHistorical:()=>exchangeHistorical(),ipc:()=>ipc(),arca:()=>arca(),icg:()=>icg(),bcra:()=>bcra(),rem:()=>rem(),salary:()=>salaryRipte(),icl:()=>icl(),contractIndices:()=>contractIndices(),isacHistorical:()=>isacHistorical(),creditHistorical:()=>creditHistorical(),arrearsHistorical:()=>arrearsHistorical(),activityPulse:()=>activityPulse(),ilaHistorical:()=>ilaHistorical(),igaHistorical:()=>igaHistorical(),nowcastInputs:()=>nowcastInputs(get),equilibraActivity:()=>equilibraActivity(get),bopHistorical:()=>bopHistorical(),autos:()=>autosLive(),ipcCaba:()=>ipcCabaLive(),poverty:()=>povertyLive(),cement:()=>cementLive(),came:()=>cameLive()};
 export const GROUPS={
   core:['ipc','arca','icg','bcra','rem','salary','wages','icl','contractIndices','autos','ipcCaba','came'],
   history:['ipcHistorical','gdpHistorical','industryHistorical','unemploymentHistorical','tradeHistorical','grains','worries','cac'], // v264 · v269: índice CAC: preocupaciones (Ipsos + Latinobarómetro)
   markets:['financialHistorical','exchangeHistorical'],
-  mortgage:['mortgageCredit','mortgageFlows','monetaryBase'], // v230–v232: crédito hipotecario (stock y créditos nuevos por mes); v237: base monetaria (BCRA)
+  mortgage:['mortgageCredit','mortgageFlows','monetaryBase','bankDeposits'], // v230–v232: crédito hipotecario (stock y créditos nuevos por mes); v237: base monetaria (BCRA)
   activity:['emaeHistorical','isacHistorical','creditHistorical','activityPulse','cement','supermarkets','scentia','capacity'],
   banks:['arrearsHistorical','bcraPurchasesHistorical'], // v131: grupo propio (anexo xlsx del BCRA, pesado en memoria)
   leading:['ilaHistorical','igaHistorical','icc'], // v246: confianza del consumidor (UTDT)
