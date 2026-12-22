@@ -1038,3 +1038,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 - Nueva serie **Depósitos en pesos** (total de sectores, moneda local): BCRA var. 1370 (respaldo var. 93); antes de 2000, `174.1_DSITOS_S_0_0_19` (desde jun-1940). Vistas: **pesos constantes** (cadena del IPC del sitio, desde 1943) o **en dólares** al tipo de cambio oficial de fin de mes (A3500 desde mar-2002; 1 a 1 en la convertibilidad; antes, el tipo de cambio mensual de la serie histórica); anual (saldo de diciembre) o mensual.
 - Empalmes verificados en enero de 2000: USD 46.610 (histórica) vs. 46.660 (BCRA); pesos 35.693 vs. 34.599.
 - El job pasa a llamarse `bankDeposits` (antes `usdDeposits`) y devuelve `usd:{monthly,monthlyConst}` y `ars:{monthlyNominal,monthlyReal,monthlyUsd}`.
+
+## v285 · Ícono de leyenda (corrección) y gráfico de confianza del consumidor
+- El ícono «i» de las tarjetas de Pulso económico (v282) no funcionaba en el sitio porque el `styles.css` publicado no tenía las reglas `.kpi-ctx-btn` / `.kpi-ctx-tip`: la leyenda se veía siempre y el botón no cambiaba nada. Se vuelve a incluir `styles.css` (con esas reglas) y se sube su versión a `?v=285` para forzar la recarga.
+- Confianza del consumidor (UTDT): el gráfico de evolución usa la misma estética que el ICG: línea y área con el color de la fuerza política gobernante, fotos y nombres de cada presidente (lista de riesgo país, desde Menem) y la misma leyenda de colores.

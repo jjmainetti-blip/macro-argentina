@@ -456,3 +456,9 @@ body.modal-open{overflow:hidden}
 .wkinf-table th{text-align:left;color:var(--muted);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--white)}.wkinf-table td{padding:5px 4px;border-bottom:1px solid #eef3f8}
 .wkinf-table td:nth-child(n+2),.wkinf-table th:nth-child(n+2){text-align:right;white-space:nowrap}.wkinf-table .up{color:var(--red)}.wkinf-table .down{color:var(--green)}.wkinf-table small{color:var(--muted)}
 @media(max-width:900px){.wkinf-grid{grid-template-columns:1fr}.wkinf-body{grid-template-columns:1fr}}
+/* v282 · Pulso económico: la leyenda de contexto se abre desde un ícono «i» */
+.kpi-top .kpi-ctx-btn{margin-left:auto;margin-right:6px;flex:none;width:19px;height:19px;border-radius:50%;border:1.5px solid #b9c8da;background:#fff;color:var(--muted);font:700 11px/1 Georgia,serif;font-style:italic;cursor:pointer;display:grid;place-items:center;padding:0;transition:border-color .15s,color .15s,background .15s}
+.kpi-top .kpi-ctx-btn:hover,.kpi-top .kpi-ctx-btn:focus-visible,.kpi.ctx-open .kpi-ctx-btn{border-color:var(--blue2);color:#fff;background:var(--blue2);outline:none}
+.kpi .kpi-ctx-tip{position:absolute;z-index:4;left:10px;right:10px;top:40px;padding:9px 11px;border-radius:11px;background:var(--navy);color:#e6eef8;font-size:12px;line-height:1.42;font-weight:500;box-shadow:0 10px 26px rgba(7,27,53,.25);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s,transform .15s,visibility .15s;cursor:default}
+.kpi.ctx-open .kpi-ctx-tip{opacity:1;visibility:visible;transform:none}
+@media(hover:hover){.kpi:has(.kpi-ctx-btn:hover) .kpi-ctx-tip{opacity:1;visibility:visible;transform:none}}
