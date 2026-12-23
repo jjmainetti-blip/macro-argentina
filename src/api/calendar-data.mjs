@@ -39,7 +39,7 @@ export const EVENTS=events;
 // Las fechas de las tarjetas las guarda la revisión programada en KV (cards:status) para no recalcularlas en cada visita.
 const CARD_TITLE={ipc:'Inflación (IPC)',ipcCaba:'Inflación CABA',arca:'Recaudación tributaria',icg:'Índice de Confianza en el Gobierno',autos:'Patentamientos 0 km',came:'Ventas minoristas pyme',super:'Consumo en supermercados',scentia:'Consumo masivo',emae:'Actividad económica (EMAE)',isac:'Construcción (ISAC)',fiscal:'Resultado fiscal',cement:'Despachos de cemento',credit:'Crédito al sector privado',arrears:'Mora bancaria',ipi:'Industria manufacturera (IPI)',trade:'Intercambio comercial (ICA)',ila:'Índice Líder (ILA)',iga:'Índice General de Actividad (IGA-OJF)',bop:'Balanza de pagos',poverty:'Pobreza e indigencia',capacity:'Capacidad instalada en la industria (UCII)',icc:'Índice de Confianza del Consumidor'};
 let MEMO=null;
-export async function agendaEvents(env,{limit=10,today=todayAR()}={}){
+export async function agendaEvents(env,{limit=14,today=todayAR()}={}){
   let cards=null;
   if(MEMO&&Date.now()-MEMO.at<5*60*1000)cards=MEMO.cards;
   else{try{cards=await env?.MACRO_STORE?.get?.('cards:status','json');}catch{}if(cards)MEMO={at:Date.now(),cards};}
@@ -52,10 +52,16 @@ export async function agendaEvents(env,{limit=10,today=todayAR()}={}){
     const pending=c.expected<today;
     out.push({date:c.expected,agency:AGENCY[c.key]||'',title:CARD_TITLE[c.key]||c.title,period:c.nextLabel,status:pending?'pendiente':(c.expectedBasis==='calendario oficial'?'confirmada':'estimada'),key:c.key});
   }
-  for(const e of events)if(e.date>=today&&!cals.some(re=>re.test(e.title)))out.push(e);
+  // v286: las fechas oficiales sin tarjeta salen de la agenda el mismo día después de las 18 h (ya se publicaron).
+  const hourAR=Number(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',hour12:false}).format(new Date()))%24;
+  for(const e of events)if((e.date>today||(e.date===today&&hourAR<18))&&!cals.some(re=>re.test(e.title)))out.push(e);
   // Pendientes (ya debían salir) primero; después por fecha.
+  // v286: sin repetidos (mismo indicador y período, aunque venga de la tarjeta y del calendario oficial).
+  const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  const seen=new Set();
   out.sort((a,b)=>(a.status==='pendiente'?0:1)-(b.status==='pendiente'?0:1)||a.date.localeCompare(b.date)||a.title.localeCompare(b.title));
-  return out.slice(0,limit);
+  const uniq=[];for(const e of out){const k1=e.key?`k:${e.key}`:null,k2=`t:${norm(e.title)}|${norm(e.period)}`;if((k1&&seen.has(k1))||seen.has(k2))continue;if(k1)seen.add(k1);seen.add(k2);uniq.push(e);}
+  return uniq.slice(0,limit);
 }
 export async function saveCardStatus(env,statuses){
   if(!env?.MACRO_STORE?.put||!Array.isArray(statuses))return;

@@ -37,8 +37,8 @@ export const CARDS = [
   { key: 'ipi', title: 'IPI manufacturero', group: 'history', freq: 'M', lag: 2, day: 10, cal: /producci[oó]n industrial manufacturero/i, latest: S => maxKey(lastKey(S.industryHistorical?.monthlySaMom), lastKey(S.industryHistorical?.monthlyYoy)) },
   { key: 'trade', title: 'Balanza comercial', group: 'history', freq: 'M', lag: 1, day: 20, cal: /Intercambio comercial argentino/i, latest: S => lastKey(S.tradeHistorical?.monthlyBalance) },
   { key: 'ila', title: 'Índice Líder (ILA)', group: 'leading', freq: 'M', lag: 1, day: 28, latest: S => lastKey(S.ilaHistorical?.monthly) },
-  { key: 'iga', title: 'IGA-OJF', group: 'leading', freq: 'M', lag: 1, day: 22, latest: S => lastKey(S.igaHistorical?.monthly) },
-  { key: 'bop', title: 'Balanza de pagos', group: 'external', freq: 'Q', lag: 3, day: 25, latest: S => lastKey(S.bopHistorical?.quarterly?.CA, /^\d{4}-Q[1-4]$/) },
+  { key: 'iga', title: 'IGA-OJF', group: 'leading', freq: 'M', lag: 1, day: 27, /* v286: OJF publica hacia el 27 (sep → 27/10, oct → 27/11) */ latest: S => lastKey(S.igaHistorical?.monthly) },
+  { key: 'bop', title: 'Balanza de pagos', group: 'external', freq: 'Q', lag: 3, day: 25, cal: /Balanza de pagos/i /* v286: fecha oficial de INDEC y sin repetir el evento del calendario */, latest: S => lastKey(S.bopHistorical?.quarterly?.CA, /^\d{4}-Q[1-4]$/) },
   { key: 'poverty', title: 'Pobreza', group: 'external', freq: 'S', lag: 3, day: 28, latest: S => lastKey(S.poverty?.semesters, /^\d{4}-S[12]$/) }
 ];
 
@@ -61,7 +61,8 @@ export function expectedDate(card, period) {
   const end = periodEndYm(period); if (!end) return null;
   if (card.cal) {
     const label = periodLabel(period).toLowerCase();
-    const ev = EVENTS.find(e => card.cal.test(e.title) && String(e.period).toLowerCase() === label);
+    const ORD = { primer: 1, segundo: 2, tercer: 3, cuarto: 4 }, qLab = t => { const m = String(t).toLowerCase().match(/(primer|segundo|tercer|cuarto) trimestre (\d{4})/); return m ? `${m[2]} t${ORD[m[1]]}` : String(t).toLowerCase(); }; // v286: «tercer trimestre 2026» = «2026 T3»
+    const ev = EVENTS.find(e => card.cal.test(e.title) && qLab(e.period) === label);
     if (ev) return { date: ev.date, basis: 'calendario oficial' };
   }
   return { date: dd(ymShift(end, card.lag), card.day), basis: 'calendario habitual' };

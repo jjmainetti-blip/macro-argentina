@@ -1042,3 +1042,8 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 ## v285 · Ícono de leyenda (corrección) y gráfico de confianza del consumidor
 - El ícono «i» de las tarjetas de Pulso económico (v282) no funcionaba en el sitio porque el `styles.css` publicado no tenía las reglas `.kpi-ctx-btn` / `.kpi-ctx-tip`: la leyenda se veía siempre y el botón no cambiaba nada. Se vuelve a incluir `styles.css` (con esas reglas) y se sube su versión a `?v=285` para forzar la recarga.
 - Confianza del consumidor (UTDT): el gráfico de evolución usa la misma estética que el ICG: línea y área con el color de la fuerza política gobernante, fotos y nombres de cada presidente (lista de riesgo país, desde Menem) y la misma leyenda de colores.
+
+## v286 · Agenda: sin repetidos ni datos ya publicados
+- `calendar-data.mjs`: se quitan los repetidos (mismo indicador y período, venga de la tarjeta o del calendario oficial); las fechas oficiales sin tarjeta (REM, mercado de trabajo…) dejan la agenda el mismo día después de las 18 h; se piden 14 eventos para que el sitio pueda descartar algunos y seguir mostrando 10.
+- `freshness.mjs`: Balanza de pagos usa la fecha oficial de INDEC (`cal`), así el evento del calendario ya no se suma aparte de la tarjeta; «tercer trimestre 2026» se reconoce como «2026 T3». IGA-OJF: fecha habitual el 27 (no el 22), que es cuando OJF publica.
+- `app.js` (`renderAgenda`): la agenda descarta lo que el sitio ya muestra (si la tarjeta del indicador ya tiene ese período o uno posterior) y los repetidos, y se vuelve a dibujar cada vez que se actualizan las tarjetas, sin esperar a la revisión del servidor.

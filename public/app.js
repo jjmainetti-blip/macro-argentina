@@ -897,8 +897,17 @@ document.getElementById('updateStartYear')?.addEventListener('change',()=>syncUp
 document.getElementById('updateCalc')?.addEventListener('submit',e=>{e.preventDefault();const kind=document.getElementById('updateIndex').value,a=selectedUpdateDate('Start',kind),b=selectedUpdateDate('End',kind),amt=parseAmountAR(document.getElementById('updateAmount').value),el=document.getElementById('updateResult');window.mdCalcShare?.('updateResult',null);if(b<=a){el.textContent='La fecha final debe ser posterior a la inicial.';return;}const map=kind==='ipc'?(Object.keys(ipcCalcIndex).length?ipcCalcIndex:inflationIndex):(hasDailyIndex(kind)?dailyMapForIndex(kind):monthlyMapForIndex(kind)),initial=Number(map[a]),final=Number(map[b]),f=Number.isFinite(initial)&&Number.isFinite(final)&&initial>0?final/initial:null;if(!f){el.textContent='No hay valores disponibles para ambas fechas seleccionadas.';return;}const fIdx=new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:4}),fPct=new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}),fFac=new Intl.NumberFormat('es-AR',{minimumFractionDigits:4,maximumFractionDigits:4});el.innerHTML=`Índice inicial (${displayCalcDate(a)}): <strong>${fIdx.format(initial)}</strong><br>Índice final (${displayCalcDate(b)}): <strong>${fIdx.format(final)}</strong><br>Variación ${kind.toUpperCase()}: <strong>${fPct.format((f-1)*100)}%</strong>${amt>0?`<br>${money2.format(amt)} → <strong>${money2.format(amt*f)}</strong>.`:(document.getElementById('updateAmount').value.trim()?'<br><small>No se pudo leer el monto: escribilo como 1.234.567,89 o 1234567.89.</small>':'')}<br><small>Factor ${fFac.format(f)} = índice final / índice inicial.</small>`;/* v259 · resumen para compartir */{const K={ipc:'IPC',icl:'ICL',cer:'CER',uva:'UVA'}[kind]||kind.toUpperCase(),per=`${displayCalcDate(a)} → ${displayCalcDate(b)}`,v=`${(f-1)>=0?'+':''}${fPct.format((f-1)*100)}%`;window.mdCalcShare?.('updateResult',amt>0?{tool:`Actualización por ${K}`,lead:`${money2.format(amt)} de ${displayCalcDate(a)} actualizados a ${displayCalcDate(b)}:`,big:money2.format(amt*f),rows:[[`Variación ${K}`,v],['Período',per],['Factor de ajuste',fFac.format(f)]]}:{tool:`Variación del ${K}`,lead:`${per}:`,big:v,rows:[['Índice inicial',fIdx.format(initial)],['Índice final',fIdx.format(final)]]});}window.renderUpdateSchedule?.({kind,a,b,amt,map,f,el});});
 
 let agendaEvents=[];
+// v286: la agenda no muestra datos que el sitio ya tiene (la tarjeta ya muestra ese período o uno posterior) ni repetidos.
+function agendaPeriodYm(p){p=String(p||'').toLowerCase();const ym=typeof ymFromSpanishPeriod==='function'?ymFromSpanishPeriod(p):null;if(ym)return ym;
+  const O={primer:1,segundo:2,tercer:3,cuarto:4};let m=p.match(/(primer|segundo|tercer|cuarto) trimestre (\d{4})/);if(m)return `${m[2]}-${String(O[m[1]]*3).padStart(2,'0')}`;
+  m=p.match(/(\d{4}) t([1-4])/);if(m)return `${m[1]}-${String(m[2]*3).padStart(2,'0')}`;m=p.match(/(\d{4}) s([12])/);if(m)return `${m[1]}-${m[2]==='1'?'06':'12'}`;return null;}
+let agendaAll=[];
 function renderAgenda(events){
-  agendaEvents=(events||agendaEvents).slice(0,10); const box=document.getElementById('agendaList');if(!box)return;
+  if(events)agendaAll=events;
+  const seen=new Set(),norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  const keyOf={};for(const e of agendaAll)if(e.key)keyOf[norm(e.title)]=e.key; // una fecha oficial sin tarjeta hereda la tarjeta del mismo indicador
+  agendaEvents=agendaAll.filter(e=>{const key=e.key||keyOf[norm(e.title)],card=key?document.querySelector(`.kpi[data-kpi="${key}"]`):null,have=card?.dataset.ym,want=agendaPeriodYm(e.period);if(have&&want&&/^\d{4}-\d{2}$/.test(have)&&have>=want)return false;
+    const k=`${key||norm(e.title)}|${want||norm(e.period)}`;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,10); const box=document.getElementById('agendaList');if(!box)return;
   if(!agendaEvents.length){box.innerHTML='<div class="agenda-empty">No hay próximas fechas confirmadas para los indicadores seleccionados.</div>';return;}
   box.innerHTML=agendaEvents.map(e=>{const cls=e.status==='pendiente'?' class="agenda-pending"':e.status==='estimada'?' class="agenda-est"':'';const d=new Date(e.date+'T12:00:00'),day=String(d.getDate()).padStart(2,'0'),mon=d.toLocaleDateString('es-AR',{month:'short'}).replace('.','').toUpperCase();return `<article${cls}><time datetime="${e.date}"><b>${day}</b> ${mon}</time><div><span>${e.agency}${e.period?` · ${e.period}`:''}</span><h3>${e.title}</h3><p>${e.status==='pendiente'?`Debía publicarse el ${d.getDate()} de ${d.toLocaleDateString('es-AR',{month:'long'})} · todavía no salió`:e.status==='estimada'?'Fecha estimada según el calendario habitual':'Fecha confirmada'}${e.time?` · ${e.time}`:''}</p></div></article>`}).join('');
 }
@@ -1873,6 +1882,7 @@ function renderKpiCards(){if(typeof kpiSourceCache==='undefined')return;
   try{renderSemaforo();}catch(e){console.warn('semaforo',e);}
   try{renderNowcast();}catch(e){console.warn('anticipo EMAE',e);}
   if(typeof applyCardStatus==='function')applyCardStatus();
+  if(agendaAll.length)try{renderAgenda();}catch(e){console.warn('agenda',e);} // v286
 }
 
 
