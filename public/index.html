@@ -14,13 +14,13 @@
   <meta name="theme-color" content="#071b35">
   <title>Macrodatos | Indicadores económicos de Argentina</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=174">
-  <link rel="stylesheet" href="styles.css?v=285">
+  <link rel="stylesheet" href="styles.css?v=287">
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script type="module" src="releases.js?v=246"></script>
   <script type="module" src="emae-signal.js?v=222"></script>
   <script type="module" src="card-context.js?v=271"></script>
   <script defer src="tabs.js?v=234"></script>
-  <script defer src="app.js?v=286"></script><script defer src="weekly-inflation.js?v=281"></script><script defer src="calc-share.js?v=260"></script>
+  <script defer src="app.js?v=287"></script><script defer src="weekly-inflation.js?v=287"></script><script defer src="calc-share.js?v=260"></script>
 <script defer src="fx-converter.js?v=259"></script><script defer src="share.js?v=189"></script>
   <script defer src="uva-calc.js?v=259"></script>
   <script defer src="update-schedule.js?v=152"></script>
@@ -207,13 +207,14 @@
   <div class="nowcast wkinf" id="inflacion-semanal">
     <div class="nowcast-head"><h3>Inflación semanal en supermercados <span class="wkinf-badge">Experimental</span></h3><p>Precios publicados online por Carrefour, Jumbo, Día y ChangoMás, relevados todos los días sobre una canasta fija de ~970 productos que replica las clases del IPC que se compran en el súper, ponderadas como en el IPC del INDEC (GBA).</p></div>
     <div class="expect-grid wkinf-grid" id="wkinfGrid">
-      <article class="forecast wk-card" data-wk="total"><span>Canasta de supermercado</span><strong data-value>—</strong><h3 data-period>Variación semanal</h3><p data-note>Cargando…</p></article>
-      <article class="forecast wk-card" data-wk="alimentos"><span>Alimentos y bebidas no alcohólicas</span><strong data-value>—</strong><h3 data-period>Variación semanal</h3><p data-note></p></article>
+      <article class="forecast wk-card" data-wk="week"><span>Canasta de supermercado</span><strong data-value>—</strong><h3 data-period>Semana en curso</h3><p data-note>Cargando…</p></article>
+      <article class="forecast wk-card" data-wk="ma4"><span>Promedio móvil · últimas 4 semanas</span><strong data-value>—</strong><h3 data-period>Variación semanal promedio</h3><p data-note></p></article>
       <article class="forecast wk-card" data-wk="month"><span>Mes en curso</span><strong data-value>—</strong><h3 data-period>Canasta de supermercado</h3><p data-note></p></article>
     </div>
+    <div class="wkinf-weeks" id="wkinfWeeks" hidden></div>
     <div class="wkinf-body" id="wkinfBody" hidden>
-      <div class="wkinf-chart"><canvas id="wkinfChart" aria-label="Índice diario de precios de supermercados"></canvas></div>
-      <div class="wkinf-table"><table><thead><tr><th>Clase del IPC</th><th>Pond.</th><th>Semana</th></tr></thead><tbody id="wkinfRows"></tbody></table></div>
+      <div class="wkinf-chart"><div class="wkinf-chart-head"><div class="segmented compact" role="group" aria-label="Vista del gráfico"><button class="active" data-wkview="weeks">Semanas</button><button data-wkview="months">Meses</button><button data-wkview="daily">Índice diario</button></div><div class="segmented compact" role="group" aria-label="Rubro"><button class="active" data-wkdiv="total">Total</button><button data-wkdiv="alimentos">Alimentos</button></div></div><div class="wkinf-canvas"><canvas id="wkinfChart" aria-label="Inflación semanal en supermercados"></canvas></div></div>
+      <div class="wkinf-table"><table><thead><tr><th>Clase del IPC</th><th>Pond.</th><th>Últ. 7 días</th></tr></thead><tbody id="wkinfRows"></tbody></table></div>
     </div>
     <div class="callout" id="wkinfNote">Indicador propio y experimental: cubre ~28,5% de la canasta del IPC (alimentos, bebidas, limpieza y cuidado personal; no incluye servicios, ropa, alquileres ni tarifas). Usa precios de góndola online con ofertas generales, sin descuentos con tarjeta. Las primeras semanas son provisorias.</div>
   </div>
@@ -284,7 +285,7 @@
 </section>
 
 </main>
-<footer><div class="brand"><span class="brand-mark" aria-hidden="true"><img src="logo.svg?v=174" alt="" width="34" height="34"></span><span><strong>MACRODATOS</strong><small>ECONOMÍA ARGENTINA</small></span></div><p>Información económica para análisis. No constituye asesoramiento financiero.</p><a href="#inicio">Volver arriba ↑</a><span class="build-version">macrodatos.ar · v286</span></footer>
+<footer><div class="brand"><span class="brand-mark" aria-hidden="true"><img src="logo.svg?v=174" alt="" width="34" height="34"></span><span><strong>MACRODATOS</strong><small>ECONOMÍA ARGENTINA</small></span></div><p>Información económica para análisis. No constituye asesoramiento financiero.</p><a href="#inicio">Volver arriba ↑</a><span class="build-version">macrodatos.ar · v287</span></footer>
 
 <div id="kpiModal" class="kpi-modal" hidden aria-hidden="true">
   <div class="kpi-modal-backdrop" data-kpi-close></div>

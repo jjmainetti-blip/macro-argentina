@@ -1047,3 +1047,9 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 - `calendar-data.mjs`: se quitan los repetidos (mismo indicador y período, venga de la tarjeta o del calendario oficial); las fechas oficiales sin tarjeta (REM, mercado de trabajo…) dejan la agenda el mismo día después de las 18 h; se piden 14 eventos para que el sitio pueda descartar algunos y seguir mostrando 10.
 - `freshness.mjs`: Balanza de pagos usa la fecha oficial de INDEC (`cal`), así el evento del calendario ya no se suma aparte de la tarjeta; «tercer trimestre 2026» se reconoce como «2026 T3». IGA-OJF: fecha habitual el 27 (no el 22), que es cuando OJF publica.
 - `app.js` (`renderAgenda`): la agenda descarta lo que el sitio ya muestra (si la tarjeta del indicador ya tiene ese período o uno posterior) y los repetidos, y se vuelve a dibujar cada vez que se actualizan las tarjetas, sin esperar a la revisión del servidor.
+
+## v287 · Inflación semanal: semanas del mes, promedio móvil e historial completo
+- Tarjetas: **semana en curso** (1.ª = días 1–7, 2.ª = 8–14, 3.ª = 15–21, 4.ª = 22 a fin de mes), **promedio móvil de las últimas 4 semanas** (con su equivalente mensual) y **mes en curso**.
+- Fila con las 4 semanas del mes en curso (total y alimentos; la semana actual resaltada y marcada «en curso»).
+- Variación de una semana = promedio del índice diario de la semana contra el promedio de la semana anterior; la primera semana relevada, punta a punta desde el primer relevamiento. Mes = promedio contra promedio del mes anterior (con 10 días o más de ese mes; si no, punta a punta).
+- Gráfico con todo el historial cargado y tres vistas: **Semanas** (barras + promedio móvil de 4 semanas), **Meses** e **Índice diario**; Total o Alimentos. Todo se calcula en el navegador a partir de la serie diaria de `/api/weekly-inflation` (sin cambios en el Worker).
