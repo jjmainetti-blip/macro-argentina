@@ -1053,3 +1053,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 - Fila con las 4 semanas del mes en curso (total y alimentos; la semana actual resaltada y marcada «en curso»).
 - Variación de una semana = promedio del índice diario de la semana contra el promedio de la semana anterior; la primera semana relevada, punta a punta desde el primer relevamiento. Mes = promedio contra promedio del mes anterior (con 10 días o más de ese mes; si no, punta a punta).
 - Gráfico con todo el historial cargado y tres vistas: **Semanas** (barras + promedio móvil de 4 semanas), **Meses** e **Índice diario**; Total o Alimentos. Todo se calcula en el navegador a partir de la serie diaria de `/api/weekly-inflation` (sin cambios en el Worker).
+
+## v288 · ICG de diciembre 2026
+- UTDT publicó el ICG de diciembre como «un **descenso** de 4,7%» y el lector sólo reconocía «aumento», «disminución», «caída» o «retroceso»: el informe de diciembre no se leía y el sitio se quedaba con noviembre. Ahora también acepta «descenso», «baja», «suba», «subida», «crecimiento», «mejora» y «variación de -0,1%».
+- Respaldo actualizado: octubre 1,95, noviembre 2,04 y diciembre 1,94 (−4,7%), publicado el 28/12/2026.

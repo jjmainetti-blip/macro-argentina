@@ -666,10 +666,10 @@ async function arca(){
   return {status:'ok',source:'ARCA — Recursos Tributarios',sourceUrl:URLS.arca,history,historyMeasure:'Variación interanual nominal (%)',latest:{value:21358918,yoy:38.3,period:'septiembre 2026',ym:'2026-09',published:'2026-10-01'}};
 }
 // v224: fechas de publicación del ICG verificadas (UTDT). Un mes nuevo sin fecha conocida no hereda la del anterior.
-const ICG_PUB_DATES={'2026-09':'2026-09-28','2026-10':'2026-10-26','2026-11':'2026-11-23'};
+const ICG_PUB_DATES={'2026-09':'2026-09-28','2026-10':'2026-10-26','2026-11':'2026-11-23','2026-12':'2026-12-28'};
 function ymFromSpanishPeriodSrv(p){const M={ene:'01',feb:'02',mar:'03',abr:'04',may:'05',jun:'06',jul:'07',ago:'08',sep:'09',oct:'10',nov:'11',dic:'12'};const z=String(p||'').toLowerCase().match(/(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]*\s+(20\d{2})/);return z?`${z[2]}-${M[z[1]]}`:null;}
 async function icg(){
-  const history={'2025-09':1.943966,'2025-10':2.10,'2025-11':2.47,'2025-12':2.46,'2026-01':2.40,'2026-02':2.38,'2026-03':2.30,'2026-04':2.02,'2026-05':1.99,'2026-06':2.07,'2026-07':1.94,'2026-08':2.06,'2026-09':1.94};
+  const history={'2025-09':1.943966,'2025-10':2.10,'2025-11':2.47,'2025-12':2.46,'2026-01':2.40,'2026-02':2.38,'2026-03':2.30,'2026-04':2.02,'2026-05':1.99,'2026-06':2.07,'2026-07':1.94,'2026-08':2.06,'2026-09':1.94,'2026-10':1.95,'2026-11':2.04,'2026-12':1.94};
   // Backfill histórico público (fuente primaria UTDT). Resolver el dataset por catálogo,
   // no asumir que el slug visible es también el ID interno de CKAN.
   let historicalCount=0, historicalError=null;
@@ -714,8 +714,8 @@ async function icg(){
   try{
     // v251: el mes lo define el título del informe (UTDT publicó «Noviembre 2026 — El ICG de octubre fue de 2,04»).
     const text=strip(await get(URLS.icg));
-    const re=/(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre)\s+(20\d{2})\s+El ICG de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+fue de\s*([\d,]+)\s*puntos[^.]*?(aumento|incremento|disminuci[oó]n|ca[ií]da|retroceso)\s+(?:del?\s+)?([\d,]+)%/ig;
-    const found=[];let m;while((m=re.exec(text))){const mon=m[1].toLowerCase(),year=m[2],value=Number(m[3].replace(',','.')),raw=Number(m[5].replace(',','.')),down=/dismin|ca[ií]da|retroceso/i.test(m[4]);found.push({ym:`${year}-${monthNum[mon]}`,value,mom:down?-raw:raw,period:`${monthAbbr[mon]} ${year}`});}
+    const re=/(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre)\s+(20\d{2})\s+El ICG de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+fue de\s*([\d,]+)\s*puntos[^.]*?(aumento|incremento|suba|subida|crecimiento|mejora|disminuci[oó]n|descenso|ca[ií]da|baja|retroceso|variaci[oó]n)\s+(?:del?\s+)?(-?[\d,]+)%/ig; // v288: también «descenso», «baja», «variación de -0,1%»
+    const found=[];let m;while((m=re.exec(text))){const mon=m[1].toLowerCase(),year=m[2],value=Number(m[3].replace(',','.')),raw=Number(m[5].replace(',','.')),down=/dismin|descenso|ca[ií]da|baja|retroceso/i.test(m[4])&&raw>0;found.push({ym:`${year}-${monthNum[mon]}`,value,mom:down?-raw:raw,period:`${monthAbbr[mon]} ${year}`});}
     if(found.length){
       found.sort((a,b)=>a.ym.localeCompare(b.ym));
       for(const r of found)history[r.ym]=r.value;
@@ -730,7 +730,7 @@ async function icg(){
       }
     }
   }catch{}
-  return {status:historicalError?'partial':'ok',source:'Universidad Torcuato Di Tella — ICG',sourceUrl:URLS.icg,publicationDate:'2026-09-28',publicationYm:'2026-09',history,historicalCount:Object.keys(history).length,historicalError,latest:{value:1.94,mom:-5.9,period:'sep 2026'},note:'Fallback verificado para septiembre 2026; el parser toma automáticamente la publicación más reciente cuando UTDT actualiza la página.'};
+  return {status:historicalError?'partial':'ok',source:'Universidad Torcuato Di Tella — ICG',sourceUrl:URLS.icg,publicationDate:'2026-12-28',publicationYm:'2026-12',history,historicalCount:Object.keys(history).length,historicalError,latest:{value:1.94,mom:-4.7,period:'dic 2026'},note:'Fallback verificado para septiembre 2026; el parser toma automáticamente la publicación más reciente cuando UTDT actualiza la página.'};
 }
 async function bcra(){
   const text=strip(await get(URLS.bcra));
