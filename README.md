@@ -1057,3 +1057,7 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 ## v288 · ICG de diciembre 2026
 - UTDT publicó el ICG de diciembre como «un **descenso** de 4,7%» y el lector sólo reconocía «aumento», «disminución», «caída» o «retroceso»: el informe de diciembre no se leía y el sitio se quedaba con noviembre. Ahora también acepta «descenso», «baja», «suba», «subida», «crecimiento», «mejora» y «variación de -0,1%».
 - Respaldo actualizado: octubre 1,95, noviembre 2,04 y diciembre 1,94 (−4,7%), publicado el 28/12/2026.
+
+## v289 · Conversor de monedas sin cotizaciones viejas
+- `/api/fx-converter` se guardaba en la caché del edge con «stale-while-revalidate» de hasta 24 h: el primer visitante después de varias horas sin tráfico recibía la copia vieja (p. ej. las cotizaciones de la noche anterior) y recién la siguiente consulta traía la nueva. Ahora `edgeSwr` acepta un `maxStale`: para el conversor, si la copia tiene más de 15 minutos se espera la actualización (hasta 8 s) y sólo si la fuente no responde se muestra la copia vieja.
+- Los dólares (BNA, MEP, blue, CCL) se actualizan cada 5 minutos; los tipos de cambio internacionales (EUR, BRL, etc.) vienen de ExchangeRate-API / BCE, que publican una vez por día.

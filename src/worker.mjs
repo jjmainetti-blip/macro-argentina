@@ -28,7 +28,7 @@ function withHeaders(response) {
 
 // v203 · Caché en el edge con "stale-while-revalidate" para endpoints lentos (trade-monthly, status): responde al
 // instante con la última copia y, si tiene más de `fresh` segundos, la renueva en segundo plano.
-async function edgeSwr(ctx, key, fresh, keep, producer) {
+async function edgeSwr(ctx, key, fresh, keep, producer, maxStale = Infinity) {
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   if (!cache) return producer();
   const k = new Request(`https://macrodatos.ar/__swr/${key}`);
@@ -36,7 +36,10 @@ async function edgeSwr(ctx, key, fresh, keep, producer) {
   let hit = null; try { hit = await cache.match(k); } catch { }
   if (!hit) return refresh();
   const age = (Date.now() - Number(hit.headers.get('x-swr-at') || 0)) / 1000;
-  if (age > fresh && ctx?.waitUntil) ctx.waitUntil(refresh().catch(() => { }));
+  // v289: si la copia guardada es demasiado vieja (p. ej. de ayer), se espera la actualización en vez de mostrarla;
+  // si la fuente no responde a tiempo, se sirve la copia vieja igual.
+  if (age > maxStale) { try { const pr = refresh(); ctx?.waitUntil?.(pr.catch(() => { })); const r = await Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))]); if (r?.ok) { const h = new Headers(r.headers); h.set('cache-control', 'no-cache'); h.set('x-swr-age', '0'); return new Response(r.body, { status: r.status, headers: h }); } } catch { } }
+  else if (age > fresh && ctx?.waitUntil) ctx.waitUntil(refresh().catch(() => { }));
   const h = new Headers(hit.headers); h.set('cache-control', 'no-cache'); h.set('x-swr-age', String(Math.round(age)));
   return new Response(hit.body, { status: hit.status, headers: h });
 }
@@ -69,7 +72,7 @@ export default {
     }
     // v226: conversor de monedas (pestaña Dólar): dólar BNA/MEP/blue/CCL y monedas contra el dólar. 5 min fresco.
     if (request.method === 'GET' && url.pathname === '/api/fx-converter') {
-      return withHeaders(await edgeSwr(ctx, 'fx-converter', 300, 86400, () => fxConverter()));
+      return withHeaders(await edgeSwr(ctx, 'fx-converter', 300, 86400, () => fxConverter(), 900));
     }
     if (request.method === 'GET' && url.pathname === '/api/trade-monthly') {
       return withHeaders(await edgeSwr(ctx, 'trade-monthly', 3600, 86400 * 7, () => tradeMonthly()));
