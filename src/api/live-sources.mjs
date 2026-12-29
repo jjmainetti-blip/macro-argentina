@@ -279,6 +279,8 @@ export function parseScentiaHeadlines(items) {
     const pub = new Date(it.pubDate || Date.now()); if (Number.isNaN(pub.getTime())) continue;
     let y = pub.getUTCFullYear(); if (mi > pub.getUTCMonth()) y--;
     const ym = `${y}-${String(mi + 1).padStart(2, '0')}`;
+    // v290: el dato de un mes nunca se publica en ese mismo mes (Scentia informa el mes anterior).
+    if (ym >= `${pub.getUTCFullYear()}-${String(pub.getUTCMonth() + 1).padStart(2, '0')}`) continue;
     const acc = t.match(/acumula(?:\s+una?)?\s+(baja|ca[íi]da|retroceso|contracci[óo]n|suba|alza|crecimiento|aumento)\s+(?:de(?:l)?\s+)?(\d{1,2}(?:[.,]\d{1,2})?)\s*%/i);
     const ytd = acc ? (/baja|ca[íi]da|retroceso|contracci/i.test(acc[1]) ? -1 : 1) * Number(acc[2].replace(',', '.')) : null;
     const key = `${ym}|${v}`, src = String(it.source || it.link || '').toLowerCase();

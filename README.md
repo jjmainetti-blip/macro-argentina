@@ -1061,3 +1061,8 @@ Búsqueda complementaria con el mismo criterio (precio nominal observado en su �
 ## v289 · Conversor de monedas sin cotizaciones viejas
 - `/api/fx-converter` se guardaba en la caché del edge con «stale-while-revalidate» de hasta 24 h: el primer visitante después de varias horas sin tráfico recibía la copia vieja (p. ej. las cotizaciones de la noche anterior) y recién la siguiente consulta traía la nueva. Ahora `edgeSwr` acepta un `maxStale`: para el conversor, si la copia tiene más de 15 minutos se espera la actualización (hasta 8 s) y sólo si la fuente no responde se muestra la copia vieja.
 - Los dólares (BNA, MEP, blue, CCL) se actualizan cada 5 minutos; los tipos de cambio internacionales (EUR, BRL, etc.) vienen de ExchangeRate-API / BCE, que publican una vez por día.
+
+## v290 · Consumo masivo (Scentia): sin «diciembre» fantasma
+- Los datos guardados de Scentia tenían un mes **2026-12** (+1,8% i.a.) que no existe: Scentia publicó **noviembre** el 22/12. Como la fusión de snapshots nunca borra claves, ese mes quedó guardado; la tarjeta mostraba «dic 2026», se ordenaba primera, figuraba como «último dato publicado» y entraba en el resumen diario como dato nuevo.
+- `live-sources.mjs` (`parseScentiaHeadlines`): un título no puede informar el mes en que se publica (Scentia informa el mes anterior); esos títulos se descartan.
+- `macro-data.mjs`: `repairScentia` borra del snapshot los meses posteriores al último dato confirmado (`latest.ym`) o del mes en curso; `recordSeen` borra de `cards:seen` un período que ya no existe, así no cuenta como dato nuevo en el orden del tablero ni en el resumen diario.

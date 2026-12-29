@@ -1503,6 +1503,12 @@ function repairHistorical(S){
     for(const k of ['exports','imports','balance']){T[k]={...(T[k]||{})};for(const [y,v] of Object.entries(TRADE_ANNUAL[k])){const c=Number(T[k][y]);if(!Number.isFinite(c)||c===0){T[k][y]=v;fixed=true;}}}
     if(fixed&&T.real?.baseIndex){const cpi=usCpiAnnual(),b=T.real.baseIndex;for(const k of ['exports','imports','balance']){T.real[k]={...(T.real[k]||{})};for(const y of Object.keys(T[k]))if(cpi[y])T.real[k][y]=round(T[k][y]*b/cpi[y],1);}}}
 }
+// v290: Scentia informa el mes M hacia fines de M+1. Un mes posterior al último dato confirmado (p. ej. «2026-12» guardado
+// por un título mal leído) quedaba para siempre en el snapshot (la fusión no borra claves) y hacía aparecer la tarjeta como
+// dato nuevo. Se quitan los meses sin fecha de publicación posteriores al último confirmado y los del mes en curso.
+function repairScentia(S){const C=S?.scentia;if(!C||typeof C!=='object')return;const last=C.latest?.ym;if(!/^\d{4}-\d{2}$/.test(last||''))return;
+  const nowYm=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit'}).format(new Date());
+  for(const k of ['monthlyYoy','ytd','monthlyMom','published'])if(C[k]&&typeof C[k]==='object')for(const ym of Object.keys(C[k]))if(ym>last||ym>=nowYm)delete C[k][ym];}
 function mergeSnapshot(oldValue,newValue){
   if(Array.isArray(oldValue)||Array.isArray(newValue)){
     const a=Array.isArray(oldValue)?oldValue:[],b=Array.isArray(newValue)?newValue:[];
@@ -1681,7 +1687,8 @@ async function recordSeen(env,ctx,group,prevSources,outSources){
   let changed=false;
   for(const c of cards){let a=null,b=null;try{a=c.latest(prevSources||{});}catch{}try{b=c.latest(outSources||{});}catch{}
     const ea=a?periodEndYm(a):null,eb=b?periodEndYm(b):null;
-    if(ea&&eb&&eb>ea&&seen[c.key]?.ym!==eb){seen[c.key]={ym:eb,date:todayAR()};changed=true;}}
+    if(ea&&eb&&eb>ea&&seen[c.key]?.ym!==eb){seen[c.key]={ym:eb,date:todayAR()};changed=true;}
+    if(eb&&seen[c.key]?.ym>eb){delete seen[c.key];changed=true;}} // v290: un período que ya no existe (dato mal leído y corregido) no cuenta como «nuevo»
   if(changed){const job=env.MACRO_STORE.put('cards:seen',JSON.stringify(seen));if(ctx?.waitUntil)ctx.waitUntil(job.catch(()=>{}));else{try{await job;}catch{}}}
 }
 export async function cardsSeen(env){try{return (await env?.MACRO_STORE?.get?.('cards:seen','json'))||{};}catch{return {};}}
@@ -1737,6 +1744,7 @@ const macroData=async(env={},ctx=null,request=null,opts={})=>{
   // nowcastInputs en 'leading', que pisaban a las nuevas en el navegador).
   for(const [name,old] of Object.entries(previous?.sources||{}))if(!out.sources[name]&&(group==='all'||names.includes(name)))out.sources[name]=old;
   repairHistorical(out.sources);
+  repairScentia(out.sources);
   // v225: el snapshot conserva campos viejos al fusionar; la fecha de publicación del ICG sólo vale para su mes.
   {const I=out.sources.icg;if(I?.latest){const ym=ymFromSpanishPeriodSrv(I.latest.period);if(I.publicationYm!==ym){delete I.publicationDate;delete I.publicationYm;}}}
   // v210: datos cargados a mano desde la pestaña "Sitio" (sólo el administrador).
